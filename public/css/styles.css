@@ -15,7 +15,12 @@
   --shadow: 0 12px 30px rgba(22, 57, 44, .07);
   --reading-size: 1.28rem;
   --font: "Kitab Phrases", "Kitab", "Noto Naskh Arabic", "Geeza Pro", "Traditional Arabic", "Times New Roman", serif;
+  --muslim: #00B050;
+  --bukhari: #E00000;
 }
+
+.muslim { color: var(--muslim); }
+.bukhari { color: var(--bukhari); }
 
 @font-face {
   font-family: "Kitab";
@@ -802,11 +807,20 @@ img {
   margin-left: .35rem;
 }
 
+.hadith-detail-number.is-black {
+  color: #000;
+}
+
 .hadith-detail-bullet {
   color: #1d4ed8;
   display: none;
   font-weight: 700;
   margin-left: .35rem;
+}
+
+.browse-reading-text-block .hadith-detail-bullet {
+  display: inline;
+  color: #000;
 }
 
 .hadith-detail-inline-p p {

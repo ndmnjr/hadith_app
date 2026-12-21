@@ -6,6 +6,7 @@
     filters: null,
     selectedRawis: [], // bindNarratorsPage
     browseRows: [], // bindBrowsePage
+    browseTashkeel: { books: new Map(), chapters: new Map() }, // bindBrowsePage
     lastRows: [], // bindExportButtons
     lastColumns: [], // bindExportButtons
     page: document.body.dataset.page || "home"
@@ -389,9 +390,9 @@
 
     matnContainer.innerHTML = matnBlocks.map((block) => {
       const prefix = block.type === "main"
-        ? `<span class="hadith-detail-number">${escapeHtml(toArabicDigits(block.number))} -</span>`
+        ? `<span class="hadith-detail-number${numberClass(headerInfo.volume_id)}">${escapeHtml(toArabicDigits(block.number))} -</span>`
         : block.type === "sub"
-          ? `<span class="hadith-detail-bullet">•</span>`
+          ? `<span class="hadith-detail-bullet">●</span>`
           : "";
       const subScript = block.footnoteIndex ? `<sup class="hadith-detail-sup">(${toArabicDigits(block.footnoteIndex)})</sup>` : "";
       return `
@@ -610,6 +611,7 @@
     const content = document.querySelector("[data-content]");
     const takhreejToggle = document.querySelector("[name=show_takhreej]");
     fillSelect(volumeSelect, state.filters.volumes, "اختر المجلد");
+    const tashkeelReady = loadBrowseTashkeel();
     const setTreeOpen = (isOpen) => {
       tree.classList.toggle("is-open", isOpen);
       treeToggle.setAttribute("aria-expanded", String(isOpen));
@@ -620,11 +622,33 @@
       setTreeOpen(isOpen);
     });
     treeClose.addEventListener("click", () => setTreeOpen(false));
-    volumeSelect.addEventListener("change", () => renderBrowseTree(tree, Number(volumeSelect.value), content));
+    volumeSelect.addEventListener("change", async () => {
+      await tashkeelReady;
+      renderBrowseTree(tree, Number(volumeSelect.value), content);
+    });
     takhreejToggle.addEventListener("change", () => {
       if (!state.browseRows.length) return;
       renderBrowseHadithCollection(content, state.browseRows, { showTakhreej: takhreejToggle.checked });
     });
+  }
+
+  //// bindBrowsePage helper
+  // Browse shows vocalized book/chapter names (name_tashkeel); other pages keep plain names.
+  async function loadBrowseTashkeel() {
+    try {
+      const [books, chapters] = await Promise.all([
+        state.client.from("books").select("id,name_tashkeel"),
+        state.client.from("chapters").select("id,name_tashkeel")
+      ]);
+      (books.data || []).forEach((row) => row.name_tashkeel && state.browseTashkeel.books.set(Number(row.id), row.name_tashkeel));
+      (chapters.data || []).forEach((row) => row.name_tashkeel && state.browseTashkeel.chapters.set(Number(row.id), row.name_tashkeel));
+    } catch (error) {
+      console.warn("name_tashkeel unavailable, using plain names", error);
+    }
+  }
+
+  function browseName(kind, id, fallback) {
+    return state.browseTashkeel[kind].get(Number(id)) || fallback || "";
   }
 
   //// bindBrowsePage helper
@@ -633,8 +657,8 @@
     tree.innerHTML = books.map((book, index) => {
       const chapters = state.filters.chapters.filter((chapter) => Number(chapter.book_id) === Number(book.id));
       return `
-        <button class="tree-item tree-book${index === 0 ? " active" : ""}" data-book="${book.id}">${escapeHtml(book.name)}</button>
-        ${chapters.map((chapter) => `<button class="tree-item tree-chapter" data-chapter="${chapter.id}" data-book="${book.id}">${escapeHtml(chapter.name)}</button>`).join("")}
+        <button class="tree-item tree-book${index === 0 ? " active" : ""}" data-book="${book.id}">${escapeHtml(browseName("books", book.id, book.name))}</button>
+        ${chapters.map((chapter) => `<button class="tree-item tree-chapter" data-chapter="${chapter.id}" data-book="${book.id}">${escapeHtml(browseName("chapters", chapter.id, chapter.name))}</button>`).join("")}
       `;
     }).join("");
     const selectTreeItem = async (button) => {
@@ -676,6 +700,12 @@
     });
   }
 
+  // Hadith numbers in volumes 1-6 are black; later volumes keep the default red.
+  function numberClass(volumeId) {
+    const volume = Number(volumeId);
+    return volume >= 1 && volume <= 6 ? " is-black" : "";
+  }
+
   function renderBrowseHadithCollection(target, rows, options) {
     setRows(rows, ["hadith_id", "hadith_number", "hadith_type", "volume_name", "book_name", "chapter_name", "hadith_text", "narrators", "takhreej"]);
     if (!rows.length) {
@@ -693,12 +723,12 @@
       const bookId = row.book_id ?? row.book_name;
       const chapterId = row.chapter_id ?? row.chapter_name;
       if (bookId !== currentBookId) {
-        blocks.push(`<h2 class="browse-reading-book">${escapeHtml(row.book_name || "")}</h2>`);
+        blocks.push(`<h2 class="browse-reading-book">${escapeHtml(browseName("books", row.book_id, row.book_name))}</h2>`);
         currentBookId = bookId;
         currentChapterId = undefined;
       }
       if (chapterId !== currentChapterId) {
-        blocks.push(`<h3 class="browse-reading-chapter">${escapeHtml(row.chapter_name || "")}</h3>`);
+        blocks.push(`<h3 class="browse-reading-chapter">${escapeHtml(browseName("chapters", row.chapter_id, row.chapter_name))}</h3>`);
         currentChapterId = chapterId;
       }
 
@@ -707,9 +737,9 @@
       if (["main", "sub", "part"].includes(type)) {
         activeBlock = { type, number: row.hadith_number || row.number || "" };
         const prefix = type === "main"
-          ? `<span class="hadith-detail-number">${escapeHtml(toArabicDigits(activeBlock.number))} -</span>`
+          ? `<span class="hadith-detail-number${numberClass(row.volume_id)}">${escapeHtml(toArabicDigits(activeBlock.number))} -</span>`
           : type === "sub"
-            ? `<span class="hadith-detail-bullet">•</span>`
+            ? `<span class="hadith-detail-bullet">●</span>`
             : "";
         const takhreej = showTakhreej ? (row.long_takhreej || row.takhreej_full) : (row.short_takhreej || row.takhreej);
         const takhreejHtml = takhreej
@@ -781,7 +811,7 @@
     const keys = Object.keys(rows[0] || {});
     const head = keys.map((key) => `<th>${escapeHtml(key)}</th>`).join("");
     const body = rows.map((row) => `<tr>${keys.map((key) => `<td>${escapeHtml(row[key] || "")}</td>`).join("")}</tr>`).join("");
-    return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تصدير النتائج</title><style>@font-face{font-family:Kitab;src:url(${location.origin}/fonts/kitab-base.woff2) format('woff2');font-weight:400}@font-face{font-family:Kitab;src:url(${location.origin}/fonts/kitab-base-bold.woff2) format('woff2');font-weight:700}@font-face{font-family:'Kitab Phrases';src:url(${location.origin}/fonts/kitab-phrases.woff2) format('woff2')}body{direction:rtl;font-family:'Kitab Phrases',Kitab,'Noto Naskh Arabic','Geeza Pro','Traditional Arabic','Times New Roman',serif;line-height:1.8}table{width:100%;border-collapse:collapse}td,th{border:1px solid #bbb;padding:6px;text-align:right;vertical-align:top}th{background:#f1f1ee}</style></head><body><h1>تصدير النتائج</h1><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></body></html>`;
+    return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تصدير النتائج</title><style>@font-face{font-family:Kitab;src:url(${location.origin}/fonts/kitab-base.woff2) format('woff2');font-weight:400}@font-face{font-family:Kitab;src:url(${location.origin}/fonts/kitab-base-bold.woff2) format('woff2');font-weight:700}@font-face{font-family:'Kitab Phrases';src:url(${location.origin}/fonts/kitab-phrases.woff2) format('woff2')}body{direction:rtl;font-family:'Kitab Phrases',Kitab,'Noto Naskh Arabic','Geeza Pro','Traditional Arabic','Times New Roman',serif;line-height:1.8}table{width:100%;border-collapse:collapse}td,th{border:1px solid #bbb;padding:6px;text-align:right;vertical-align:top}th{background:#f1f1ee}.muslim{color:#00B050}.bukhari{color:#E00000}</style></head><body><h1>تصدير النتائج</h1><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></body></html>`;
   }
 
   function mapExportRow(row) {
