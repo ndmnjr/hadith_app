@@ -27,9 +27,23 @@
     <div class="tree-layout">
       <aside class="panel tree-list" id="browse-tree" data-tree>
         <button class="tree-close" type="button" data-tree-close aria-label="إغلاق قائمة الكتب والأبواب">إغلاق</button>
-        <div class="text-muted">اختر مجلداً لعرض الكتب والأبواب.</div>
+        <div data-tree-items><div class="text-muted">اختر مجلداً لعرض الكتب والأبواب.</div></div>
       </aside>
       <section>
+        <div class="browse-viewbar" data-viewbar hidden>
+          <div class="btn-group" role="group" aria-label="طريقة العرض" data-mode-group>
+            <input type="radio" class="btn-check" name="browse_mode" id="browseModePages" value="pages" autocomplete="off" checked>
+            <label class="btn btn-outline-primary btn-sm" for="browseModePages">حسب صفحات الكتاب</label>
+            <input type="radio" class="btn-check" name="browse_mode" id="browseModeBook" value="book" autocomplete="off">
+            <label class="btn btn-outline-primary btn-sm" for="browseModeBook">عرض متصل</label>
+          </div>
+          <div class="browse-pager">
+            <button class="btn btn-outline-secondary btn-sm" type="button" data-browse-nav="prev">→ السابق</button>
+            <span class="browse-page-box" data-page-box>صفحة <input class="form-control form-control-sm" type="number" min="1" data-page-input aria-label="رقم الصفحة"> من <span data-page-last></span></span>
+            <span class="browse-where" data-where></span>
+            <button class="btn btn-outline-secondary btn-sm" type="button" data-browse-nav="next">التالي ←</button>
+          </div>
+        </div>
         <div class="export-bar"><button class="btn btn-outline-primary" data-export="excel">تصدير Excel</button><button class="btn btn-outline-primary" data-export="word">تصدير Word</button><button class="btn btn-outline-primary" data-export="pdf">تصدير PDF</button></div>
         <div class="status" data-status></div>
         <div data-content class="mt-2"></div>

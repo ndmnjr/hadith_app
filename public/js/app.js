@@ -5,7 +5,7 @@
     client: null,
     filters: null,
     selectedRawis: [], // bindNarratorsPage
-    browseRows: [], // bindBrowsePage
+    browse: { volumeId: null, books: [], rowsById: new Map(), loadedPages: new Set(), pending: new Map(), bookRows: new Map(), allLoaded: false, hasPages: false, mode: null, preferredMode: "pages", pageNumber: null, bookIndex: 0 }, // bindBrowsePage
     browseTashkeel: { books: new Map(), chapters: new Map() }, // bindBrowsePage
     lastRows: [], // bindExportButtons
     lastColumns: [], // bindExportButtons
@@ -603,13 +603,16 @@
   }
 
   // -------------------- bindBrowsePage --------------------
+  // Browse loads only the table of contents of a volume (books, chapters, first page of each chapter),
+  // then fetches texts as they are read: a few pages at a time in page view, one book in continuous view.
+  // Fetched texts are cached, and the next pages are prefetched in the background.
   function bindBrowsePage() {
     const volumeSelect = document.querySelector("[data-browse-volume]");
     const tree = document.querySelector("[data-tree]");
     const treeToggle = document.querySelector("[data-tree-toggle]");
     const treeClose = document.querySelector("[data-tree-close]");
-    const content = document.querySelector("[data-content]");
     const takhreejToggle = document.querySelector("[name=show_takhreej]");
+    const ui = browseUi();
     fillSelect(volumeSelect, state.filters.volumes, "اختر المجلد");
     const tashkeelReady = loadBrowseTashkeel();
     const setTreeOpen = (isOpen) => {
@@ -617,19 +620,54 @@
       treeToggle.setAttribute("aria-expanded", String(isOpen));
       document.body.classList.toggle("tree-panel-open", isOpen);
     };
-    treeToggle.addEventListener("click", () => {
-      const isOpen = tree.classList.toggle("is-open");
-      setTreeOpen(isOpen);
-    });
+    state.browse.closeTree = () => setTreeOpen(false);
+    treeToggle.addEventListener("click", () => setTreeOpen(!tree.classList.contains("is-open")));
     treeClose.addEventListener("click", () => setTreeOpen(false));
     volumeSelect.addEventListener("change", async () => {
       await tashkeelReady;
-      renderBrowseTree(tree, Number(volumeSelect.value), content);
+      await loadBrowseVolume(Number(volumeSelect.value));
     });
     takhreejToggle.addEventListener("change", () => {
-      if (!state.browseRows.length) return;
-      renderBrowseHadithCollection(content, state.browseRows, { showTakhreej: takhreejToggle.checked });
+      if (!state.browse.volumeId) return;
+      const scrollY = window.scrollY;
+      const browse = state.browse;
+      const done = browse.mode === "pages" ? showBrowsePage(browse.pageNumber) : showBrowseBook(browse.bookIndex);
+      done.then(() => window.scrollTo(0, scrollY));
     });
+    ui.modeInputs.forEach((input) => input.addEventListener("change", () => {
+      if (input.checked) setBrowseMode(input.value);
+    }));
+    ui.prev.addEventListener("click", () => stepBrowse(-1));
+    ui.next.addEventListener("click", () => stepBrowse(1));
+    ui.pageInput.addEventListener("change", () => {
+      const browse = state.browse;
+      const pageNumber = Number(ui.pageInput.value);
+      if (pageNumber >= browse.firstPage && pageNumber <= browse.lastPage) showBrowsePage(pageNumber);
+      else ui.pageInput.value = browse.pageNumber ?? "";
+    });
+    // RTL: left arrow moves forward, right arrow moves back.
+    document.addEventListener("keydown", (event) => {
+      if (!state.browse.volumeId || event.target.closest("input, select, textarea")) return;
+      if (event.key === "ArrowLeft") stepBrowse(1);
+      if (event.key === "ArrowRight") stepBrowse(-1);
+    });
+  }
+
+  //// bindBrowsePage helper
+  function browseUi() {
+    return {
+      content: document.querySelector("[data-content]"),
+      tree: document.querySelector("[data-tree-items]"),
+      bar: document.querySelector("[data-viewbar]"),
+      modeInputs: [...document.querySelectorAll("[name=browse_mode]")],
+      pagesMode: document.querySelector("[name=browse_mode][value=pages]"),
+      prev: document.querySelector("[data-browse-nav=prev]"),
+      next: document.querySelector("[data-browse-nav=next]"),
+      pageBox: document.querySelector("[data-page-box]"),
+      pageInput: document.querySelector("[data-page-input]"),
+      pageLast: document.querySelector("[data-page-last]"),
+      where: document.querySelector("[data-where]")
+    };
   }
 
   //// bindBrowsePage helper
@@ -652,52 +690,316 @@
   }
 
   //// bindBrowsePage helper
-  function renderBrowseTree(tree, volumeId, content) {
-    const books = state.filters.books.filter((book) => Number(book.volume_id) === volumeId);
-    tree.innerHTML = books.map((book, index) => {
-      const chapters = state.filters.chapters.filter((chapter) => Number(chapter.book_id) === Number(book.id));
-      return `
-        <button class="tree-item tree-book${index === 0 ? " active" : ""}" data-book="${book.id}">${escapeHtml(browseName("books", book.id, book.name))}</button>
-        ${chapters.map((chapter) => `<button class="tree-item tree-chapter" data-chapter="${chapter.id}" data-book="${book.id}">${escapeHtml(browseName("chapters", chapter.id, chapter.name))}</button>`).join("")}
-      `;
-    }).join("");
-    const selectTreeItem = async (button) => {
-      tree.querySelectorAll(".active").forEach((item) => item.classList.remove("active"));
-      button.classList.add("active");
-      await loadBrowseContent(content, volumeId, button.dataset.book, button.dataset.chapter);
-      button.classList.add("active");
-      const treeToggle = document.querySelector("[data-tree-toggle]");
-      if (tree.classList.contains("is-open") && treeToggle) {
-        tree.classList.remove("is-open");
-        treeToggle.setAttribute("aria-expanded", "false");
-        document.body.classList.remove("tree-panel-open");
-      }
-    };
-    tree.querySelectorAll("[data-book],[data-chapter]").forEach((button) => {
-      button.addEventListener("click", () => selectTreeItem(button));
+  async function loadBrowseVolume(volumeId) {
+    const browse = state.browse;
+    const ui = browseUi();
+    let ok = false;
+    await runAction(async () => {
+      Object.assign(browse, {
+        volumeId,
+        rowsById: new Map(),
+        loadedPages: new Set(),
+        pending: new Map(),
+        bookRows: new Map(),
+        allLoaded: false,
+        mode: null
+      });
+      const index = await loadBrowseIndex(volumeId);
+      const chapterPages = new Map(index.map((row) => [Number(row.chapter_id), row.first_page == null ? null : Number(row.first_page)]));
+      const allPages = index.flatMap((row) => [row.first_page, row.last_page]).filter((page) => page != null).map(Number);
+      browse.hasPages = allPages.length > 0;
+      browse.firstPage = browse.hasPages ? Math.min(...allPages) : null;
+      browse.lastPage = browse.hasPages ? Math.max(...allPages) : null;
+      browse.books = state.filters.books
+        .filter((book) => Number(book.volume_id) === volumeId)
+        .map((book) => {
+          const chapters = state.filters.chapters
+            .filter((chapter) => Number(chapter.book_id) === Number(book.id))
+            .map((chapter) => ({ id: Number(chapter.id), name: browseName("chapters", chapter.id, chapter.name), page: chapterPages.get(Number(chapter.id)) ?? null }));
+          const pages = chapters.map((chapter) => chapter.page).filter((page) => page != null);
+          return { id: Number(book.id), name: browseName("books", book.id, book.name), page: pages.length ? Math.min(...pages) : null, chapters };
+        });
+      browse.pageNumber = browse.firstPage;
+      browse.bookIndex = 0;
+      ui.pageLast.textContent = browse.hasPages ? toArabicDigits(browse.lastPage) : "";
+      ui.pageInput.min = browse.firstPage ?? 1;
+      ui.pageInput.max = browse.lastPage ?? "";
+      ui.pagesMode.disabled = !browse.hasPages;
+      ui.pagesMode.closest("[data-mode-group]").title = browse.hasPages ? "" : "لا تتوفر أرقام الصفحات لهذا المجلد";
+      ui.bar.hidden = false;
+      renderBrowseTree();
+      ok = true;
     });
-    const firstBook = tree.querySelector(".tree-item.tree-book");
-    if (firstBook) {
-      firstBook.classList.add("active");
-      selectTreeItem(firstBook);
+    if (ok) await setBrowseMode(browse.hasPages ? browse.preferredMode : "book", { remember: false });
+  }
+
+  // Table of contents with the first/last page of each chapter. Until the app_browse_index migration
+  // is applied, fall back to loading the whole volume once and deriving the same index from it.
+  async function loadBrowseIndex(volumeId) {
+    try {
+      return await rpc("app_browse_index", { p_volume_id: volumeId });
+    } catch (error) {
+      console.warn("app_browse_index unavailable, loading the whole volume instead", error);
     }
+    const browse = state.browse;
+    const rows = await fetchAllBrowseRows({ p_volume_id: volumeId, p_book_id: null, p_chapter_id: null });
+    rows.forEach((row) => browse.rowsById.set(row.hadith_id, row));
+    browse.allLoaded = true;
+    const byChapter = new Map();
+    rows.forEach((row) => {
+      if (row.page_number == null) return;
+      const [start, end] = browseRowSpan(row);
+      const entry = byChapter.get(Number(row.chapter_id)) || { chapter_id: row.chapter_id, first_page: start, last_page: end };
+      entry.first_page = Math.min(entry.first_page, start);
+      entry.last_page = Math.max(entry.last_page, end);
+      byChapter.set(Number(row.chapter_id), entry);
+    });
+    return [...byChapter.values()];
+  }
+
+  async function fetchAllBrowseRows(params) {
+    const rows = [];
+    for (let offset = 0; ; offset += 500) {
+      const batch = await rpc("app_browse_content", { ...params, p_limit: 500, p_offset: offset });
+      rows.push(...batch);
+      if (batch.length < 500) break;
+    }
+    return rows;
+  }
+
+  // Make sure the texts of pages [from, to] are cached (one request per missing window).
+  async function ensureBrowsePages(from, to) {
+    const browse = state.browse;
+    if (browse.allLoaded) return;
+    from = Math.max(from, browse.firstPage);
+    to = Math.min(to, browse.lastPage);
+    const missing = [];
+    for (let page = from; page <= to; page += 1) if (!browse.loadedPages.has(page)) missing.push(page);
+    if (!missing.length) return;
+    const key = `${missing[0]}-${missing[missing.length - 1]}`;
+    if (!browse.pending.has(key)) {
+      const volumeId = browse.volumeId;
+      browse.pending.set(key, rpc("app_browse_pages", { p_volume_id: volumeId, p_from_page: missing[0], p_to_page: missing[missing.length - 1] })
+        .then((rows) => {
+          if (browse.volumeId !== volumeId) return;
+          rows.forEach((row) => browse.rowsById.set(row.hadith_id, row));
+          for (let page = missing[0]; page <= missing[missing.length - 1]; page += 1) browse.loadedPages.add(page);
+        })
+        .finally(() => browse.pending.delete(key)));
+    }
+    await browse.pending.get(key);
+  }
+
+  // First and last printed page a row covers (a long hadith can run over several pages).
+  function browseRowSpan(row) {
+    const start = Number(row.page_number);
+    if (row.end_page != null) return [start, Math.max(start, Number(row.end_page))];
+    const inner = [...String(row.text_html || "").matchAll(/data-p="(\d+)"/g)].map((match) => Number(match[1]));
+    return [start, Math.max(start, ...inner)];
+  }
+
+  function compareBrowseRows(a, b) {
+    return (a.volume_order - b.volume_order) || (a.book_order - b.book_order) || (a.chapter_order - b.chapter_order)
+      || (a.hadith_order - b.hadith_order) || (a.hadith_id - b.hadith_id);
   }
 
   //// bindBrowsePage helper
-  async function loadBrowseContent(content, volumeId, bookId, chapterId) {
-    await runAction(async () => {
-      const showTakhreej = document.querySelector("[name=show_takhreej]").checked;
-      const rows = await rpc("app_browse_content", {
-        p_volume_id: volumeId || null,
-        p_book_id: bookId ? Number(bookId) : null,
-        p_chapter_id: chapterId ? Number(chapterId) : null,
-        p_limit: 500,
-        p_offset: 0
+  function renderBrowseTree() {
+    const browse = state.browse;
+    const ui = browseUi();
+    ui.tree.innerHTML = browse.books.map((book) => `
+      <details class="tree-group" data-book-group="${book.id}">
+        <summary class="tree-item tree-book" data-book="${book.id}">${escapeHtml(book.name)}</summary>
+        ${book.chapters.map((chapter) => `<button class="tree-item tree-chapter" type="button" data-chapter="${chapter.id}" data-book="${book.id}">
+            <span>${escapeHtml(chapter.name)}</span>${chapter.page != null ? `<small class="tree-page">${toArabicDigits(chapter.page)}</small>` : ""}
+          </button>`).join("")}
+      </details>`).join("") || '<div class="text-muted">لا توجد كتب في هذا المجلد.</div>';
+    ui.tree.querySelectorAll("summary[data-book]").forEach((summary) => {
+      summary.addEventListener("click", () => {
+        const book = browse.books.find((item) => item.id === Number(summary.dataset.book));
+        goToBrowseAnchor(`browse-b-${book.id}`, book, book.page);
       });
-      state.browseRows = rows;
-      renderBrowseHadithCollection(content, rows, { showTakhreej });
-      setStatus(`عدد النصوص المعروضة: ${rows.length}`);
     });
+    ui.tree.querySelectorAll("[data-chapter]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const book = browse.books.find((item) => item.id === Number(button.dataset.book));
+        const chapter = book.chapters.find((item) => item.id === Number(button.dataset.chapter));
+        goToBrowseAnchor(`browse-c-${chapter.id}`, book, chapter.page);
+        if (browse.closeTree) browse.closeTree();
+      });
+    });
+  }
+
+  //// bindBrowsePage helper
+  function goToBrowseAnchor(anchor, book, page) {
+    const browse = state.browse;
+    if (browse.mode === "pages" && page != null) showBrowsePage(page, anchor);
+    else showBrowseBook(Math.max(0, browse.books.indexOf(book)), anchor);
+  }
+
+  async function setBrowseMode(mode, options) {
+    const browse = state.browse;
+    if (mode === "pages" && !browse.hasPages) mode = "book";
+    if (!options || options.remember !== false) browse.preferredMode = mode;
+    browseUi().modeInputs.forEach((input) => { input.checked = input.value === mode; });
+    const previous = browse.mode;
+    browse.mode = mode;
+    // Keep the reader in the same place when switching views.
+    if (mode === "book") {
+      await showBrowseBook(previous === "pages" ? bookIndexForPage(browse.pageNumber) : browse.bookIndex);
+    } else {
+      const book = browse.books[browse.bookIndex];
+      await showBrowsePage(previous === "book" && book && book.page != null ? book.page : browse.pageNumber);
+    }
+  }
+
+  function bookIndexForPage(pageNumber) {
+    let found = 0;
+    state.browse.books.forEach((book, index) => {
+      if (book.page != null && book.page <= pageNumber) found = index;
+    });
+    return found;
+  }
+
+  function stepBrowse(delta) {
+    const browse = state.browse;
+    if (browse.mode === "pages") showBrowsePage(browse.pageNumber + delta);
+    else showBrowseBook(browse.bookIndex + delta);
+  }
+
+  async function showBrowsePage(pageNumber, anchor) {
+    const browse = state.browse;
+    const ui = browseUi();
+    if (!browse.hasPages) return;
+    pageNumber = Math.max(browse.firstPage, Math.min(browse.lastPage, Number(pageNumber)));
+    browse.pageNumber = pageNumber;
+    ui.pageBox.hidden = false;
+    ui.pageInput.value = pageNumber;
+    ui.where.textContent = "";
+    ui.prev.disabled = pageNumber <= browse.firstPage;
+    ui.next.disabled = pageNumber >= browse.lastPage;
+    await runAction(async () => {
+      await ensureBrowsePages(pageNumber, pageNumber + 2);
+      if (browse.mode !== "pages" || browse.pageNumber !== pageNumber) return; // the reader moved on meanwhile
+      const rows = [...browse.rowsById.values()]
+        .filter((row) => row.page_number != null && browseRowSpan(row)[0] <= pageNumber && pageNumber <= browseRowSpan(row)[1])
+        .sort(compareBrowseRows);
+      const showTakhreej = document.querySelector("[name=show_takhreej]").checked;
+      const page = paginateBrowseHtml(buildBrowseBlocks(rows, { showTakhreej, markPages: true }).join(""))
+        .find((item) => item.n === pageNumber);
+      ui.content.innerHTML = page
+        ? `<article class="browse-reading-panel">${page.html}<div class="browse-page-foot">${toArabicDigits(pageNumber)}</div></article>`
+        : '<div class="panel text-center text-muted">لا يوجد نص في هذه الصفحة.</div>';
+      setRows(rows, browseExportColumns());
+      setStatus(`صفحة ${toArabicDigits(pageNumber)} — عدد النصوص: ${toArabicDigits(rows.length)}`);
+      finishBrowseNavigation(anchor, bookIndexForPage(pageNumber));
+      // Prefetch ahead so the next pages open instantly.
+      ensureBrowsePages(pageNumber + 3, pageNumber + 5).catch((error) => console.warn("prefetch failed", error));
+    });
+  }
+
+  async function showBrowseBook(index, anchor) {
+    const browse = state.browse;
+    const ui = browseUi();
+    if (!browse.books.length) {
+      ui.content.innerHTML = '<div class="panel text-center text-muted">لا توجد أحاديث للعرض.</div>';
+      return;
+    }
+    browse.bookIndex = Math.max(0, Math.min(browse.books.length - 1, index));
+    const book = browse.books[browse.bookIndex];
+    ui.pageBox.hidden = true;
+    ui.where.textContent = book.name;
+    ui.prev.disabled = browse.bookIndex === 0;
+    ui.next.disabled = browse.bookIndex === browse.books.length - 1;
+    await runAction(async () => {
+      if (!browse.bookRows.has(book.id)) {
+        const rows = browse.allLoaded
+          ? [...browse.rowsById.values()].filter((row) => Number(row.book_id) === book.id).sort(compareBrowseRows)
+          : await fetchAllBrowseRows({ p_volume_id: browse.volumeId, p_book_id: book.id, p_chapter_id: null });
+        browse.bookRows.set(book.id, rows);
+      }
+      if (browse.mode !== "book" || browse.books[browse.bookIndex] !== book) return; // the reader moved on meanwhile
+      const rows = browse.bookRows.get(book.id);
+      const showTakhreej = document.querySelector("[name=show_takhreej]").checked;
+      ui.content.innerHTML = rows.length
+        ? `<article class="browse-reading-panel">${buildBrowseBlocks(rows, { showTakhreej, markPages: false }).join("")}</article>`
+        : `<article class="browse-reading-panel"><h2 class="browse-reading-book" id="browse-b-${book.id}">${escapeHtml(book.name)}</h2><p class="text-center text-muted">لا توجد أحاديث في هذا الكتاب.</p></article>`;
+      setRows(rows, browseExportColumns());
+      setStatus(`عدد النصوص المعروضة: ${toArabicDigits(rows.length)}`);
+      finishBrowseNavigation(anchor, browse.bookIndex);
+    });
+  }
+
+  // Splits HTML holding <span data-p="N"></span> markers into printed pages.
+  // Tags open across a page break are closed and reopened on the next page.
+  function paginateBrowseHtml(html) {
+    const voidTags = new Set(["hr", "br", "img", "wbr"]);
+    const tagRe = /<(\/?)([a-zA-Z0-9]+)([^>]*)>/g;
+    const pages = [];
+    const stack = [];
+    let current = { n: null, html: "" };
+    let last = 0;
+    let match;
+    pages.push(current);
+    while ((match = tagRe.exec(html))) {
+      const [raw, closing, rawName, attrs] = match;
+      const name = rawName.toLowerCase();
+      current.html += html.slice(last, match.index);
+      last = tagRe.lastIndex;
+      const pageAttr = !closing && name === "span" && /data-p="(\d+)"/.exec(attrs);
+      if (pageAttr) {
+        const end = html.indexOf("</span>", last);
+        if (end === last) last = tagRe.lastIndex = end + 7;
+        const pageNumber = Number(pageAttr[1]);
+        if (pageNumber === current.n) continue;
+        current.html += stack.slice().reverse().map((tag) => `</${tag.name}>`).join("");
+        current = { n: pageNumber, html: stack.map((tag) => tag.raw.replace(/\sid="[^"]*"/, "")).join("") };
+        pages.push(current);
+        continue;
+      }
+      current.html += raw;
+      if (voidTags.has(name) || attrs.trim().endsWith("/")) continue;
+      if (closing) {
+        const at = stack.map((tag) => tag.name).lastIndexOf(name);
+        if (at >= 0) stack.splice(at);
+      } else {
+        stack.push({ name, raw });
+      }
+    }
+    current.html += html.slice(last);
+    return pages.filter((page) => page.html.replace(/<[^>]+>/g, "").trim());
+  }
+
+  function browseExportColumns() {
+    return ["hadith_id", "hadith_number", "hadith_type", "volume_name", "book_name", "chapter_name", "hadith_text", "narrators", "takhreej"];
+  }
+
+  // Scroll to the anchor (or the top) and highlight + expand the matching tree entries.
+  function finishBrowseNavigation(anchor, bookIndex) {
+    const browse = state.browse;
+    const ui = browseUi();
+    const target = anchor && document.getElementById(anchor);
+    if (target) {
+      target.scrollIntoView({ block: "start" });
+      target.classList.add("is-flash");
+      setTimeout(() => target.classList.remove("is-flash"), 1200);
+    } else {
+      ui.bar.scrollIntoView({ block: "start" });
+    }
+    ui.tree.querySelectorAll(".active").forEach((item) => item.classList.remove("active"));
+    const book = browse.books[bookIndex];
+    if (book) {
+      const group = ui.tree.querySelector(`[data-book-group="${book.id}"]`);
+      if (group) group.querySelector("summary").classList.add("active");
+    }
+    const chapterId = anchor && /^browse-c-(\d+)$/.exec(anchor);
+    if (chapterId) {
+      const button = ui.tree.querySelector(`[data-chapter="${chapterId[1]}"]`);
+      if (button) {
+        button.classList.add("active");
+        button.closest("details").open = true;
+      }
+    }
   }
 
   // Hadith numbers in volumes 1-6 are black; later volumes keep the default red.
@@ -706,34 +1008,40 @@
     return volume >= 1 && volume <= 6 ? " is-black" : "";
   }
 
-  function renderBrowseHadithCollection(target, rows, options) {
-    setRows(rows, ["hadith_id", "hadith_number", "hadith_type", "volume_name", "book_name", "chapter_name", "hadith_text", "narrators", "takhreej"]);
-    if (!rows.length) {
-      target.innerHTML = '<div class="panel text-center text-muted">لا توجد أحاديث للعرض.</div>';
-      return;
-    }
-
+  // Reading-view HTML blocks for rows: book/chapter headings (with anchor ids) and hadith texts.
+  // With markPages, a <span data-p="N"></span> is placed where each row's printed page starts.
+  function buildBrowseBlocks(rows, options) {
     const showTakhreej = options && options.showTakhreej;
+    const markPages = options && options.markPages;
     const blocks = [];
     let currentBookId;
     let currentChapterId;
+    let currentPage = null;
     let activeBlock;
 
     rows.forEach((row) => {
+      if (markPages && row.page_number != null && Number(row.page_number) !== currentPage) {
+        currentPage = Number(row.page_number);
+        blocks.push(`<span data-p="${currentPage}"></span>`);
+      }
       const bookId = row.book_id ?? row.book_name;
       const chapterId = row.chapter_id ?? row.chapter_name;
       if (bookId !== currentBookId) {
-        blocks.push(`<h2 class="browse-reading-book">${escapeHtml(browseName("books", row.book_id, row.book_name))}</h2>`);
+        blocks.push(`<h2 class="browse-reading-book" id="browse-b-${Number(row.book_id)}">${escapeHtml(browseName("books", row.book_id, row.book_name))}</h2>`);
         currentBookId = bookId;
         currentChapterId = undefined;
       }
       if (chapterId !== currentChapterId) {
-        blocks.push(`<h3 class="browse-reading-chapter">${escapeHtml(browseName("chapters", row.chapter_id, row.chapter_name))}</h3>`);
+        blocks.push(`<h3 class="browse-reading-chapter" id="browse-c-${Number(row.chapter_id)}">${escapeHtml(browseName("chapters", row.chapter_id, row.chapter_name))}</h3>`);
         currentChapterId = chapterId;
       }
 
       const type = String(row.hadith_type || row.type || "").toLowerCase();
       const htmlContent = row.hadith_text_html || row.text_html || row.hadith_text || row.text || "";
+      const inner = [...String(htmlContent).matchAll(/data-p="(\d+)"/g)];
+      if (inner.length) currentPage = Number(inner[inner.length - 1][1]);
+      const takhreej = showTakhreej ? (row.long_takhreej || row.takhreej_full) : (row.short_takhreej || row.takhreej);
+      const takhreejHtml = takhreej ? `<span class="browse-reading-takhreej">${escapeHtml(takhreej)}</span>` : "";
       if (["main", "sub", "part"].includes(type)) {
         activeBlock = { type, number: row.hadith_number || row.number || "" };
         const prefix = type === "main"
@@ -741,18 +1049,12 @@
           : type === "sub"
             ? `<span class="hadith-detail-bullet">●</span>`
             : "";
-        const takhreej = showTakhreej ? (row.long_takhreej || row.takhreej_full) : (row.short_takhreej || row.takhreej);
-        const takhreejHtml = takhreej
-          ? `<span class="browse-reading-takhreej">${escapeHtml(takhreej)}</span>`
-          : "";
         blocks.push(`<div class="hadith-detail-text-block browse-reading-text-block">${prefix}<span class="hadith-detail-inline-p">${htmlContent}</span>${takhreejHtml}</div>`);
       } else if (["h_main", "h_part", "h_sub"].includes(type) && activeBlock) {
-        const takhreej = showTakhreej ? (row.long_takhreej || row.takhreej_full) : (row.short_takhreej || row.takhreej);
-        blocks.push(`<div class="browse-reading-footnote"><span class="hadith-detail-inline-p">${htmlContent}</span>${takhreej ? `<span class="browse-reading-takhreej">${escapeHtml(takhreej)}</span>` : ""}</div>`);
+        blocks.push(`<div class="browse-reading-footnote"><span class="hadith-detail-inline-p">${htmlContent}</span>${takhreejHtml}</div>`);
       }
     });
-
-    target.innerHTML = `<article class="browse-reading-panel">${blocks.join("")}</article>`;
+    return blocks;
   }
 
   // -------------------- bindHadithPage --------------------

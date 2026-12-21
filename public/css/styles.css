@@ -189,6 +189,11 @@ img {
   --bs-btn-border-color: var(--brand);
   --bs-btn-hover-bg: var(--brand);
   --bs-btn-hover-border-color: var(--brand);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-bg: var(--brand-deep);
+  --bs-btn-active-border-color: var(--brand-deep);
+  --bs-btn-active-color: #fff;
+  --bs-btn-focus-shadow-rgb: 23, 98, 75;
 }
 
 .hero-banner {
@@ -1170,4 +1175,103 @@ img {
     border-color: #bbb;
     break-inside: avoid;
   }
+}
+
+/* Browse: view mode + pager bar */
+.browse-viewbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-bottom: .75rem;
+  padding: .5rem .75rem;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+}
+
+.browse-pager {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.browse-page-box {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+}
+
+.browse-page-box[hidden] {
+  display: none;
+}
+
+.browse-page-box input {
+  width: 4.5rem;
+  text-align: center;
+}
+
+.browse-where {
+  color: var(--brand-deep);
+  font-weight: 700;
+}
+
+.browse-page-foot {
+  margin-top: 1.5rem;
+  padding-top: .5rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .8rem;
+  text-align: center;
+}
+
+.browse-reading-book,
+.browse-reading-chapter {
+  scroll-margin-top: 4.5rem;
+}
+
+.browse-reading-chapter.is-flash,
+.browse-reading-book.is-flash {
+  background: #fff1c2;
+  transition: background 1s;
+}
+
+/* Browse tree: collapsible books */
+.tree-group > summary {
+  display: block;
+  cursor: pointer;
+  list-style: none;
+}
+
+.tree-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.tree-group > summary::before {
+  content: "◂";
+  display: inline-block;
+  margin-inline-end: .4rem;
+  color: var(--muted);
+  transition: transform .15s;
+}
+
+.tree-group[open] > summary::before {
+  transform: rotate(-90deg);
+}
+
+.tree-chapter {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.tree-page {
+  flex: none;
+  color: #a08b5f;
+  font-size: .8rem;
 }
