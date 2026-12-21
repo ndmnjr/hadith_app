@@ -781,7 +781,7 @@
     const keys = Object.keys(rows[0] || {});
     const head = keys.map((key) => `<th>${escapeHtml(key)}</th>`).join("");
     const body = rows.map((row) => `<tr>${keys.map((key) => `<td>${escapeHtml(row[key] || "")}</td>`).join("")}</tr>`).join("");
-    return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تصدير النتائج</title><style>body{direction:rtl;font-family:'Noto Naskh Arabic','Amiri',serif;line-height:1.8}table{width:100%;border-collapse:collapse}td,th{border:1px solid #bbb;padding:6px;text-align:right;vertical-align:top}th{background:#f1f1ee}</style></head><body><h1>تصدير النتائج</h1><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></body></html>`;
+    return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تصدير النتائج</title><style>@font-face{font-family:Kitab;src:url(${location.origin}/fonts/kitab-base.woff2) format('woff2');font-weight:400}@font-face{font-family:Kitab;src:url(${location.origin}/fonts/kitab-base-bold.woff2) format('woff2');font-weight:700}@font-face{font-family:'Kitab Phrases';src:url(${location.origin}/fonts/kitab-phrases.woff2) format('woff2')}body{direction:rtl;font-family:'Kitab Phrases',Kitab,'Noto Naskh Arabic','Geeza Pro','Traditional Arabic','Times New Roman',serif;line-height:1.8}table{width:100%;border-collapse:collapse}td,th{border:1px solid #bbb;padding:6px;text-align:right;vertical-align:top}th{background:#f1f1ee}</style></head><body><h1>تصدير النتائج</h1><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></body></html>`;
   }
 
   function mapExportRow(row) {
