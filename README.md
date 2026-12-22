@@ -43,7 +43,7 @@ npm run apply:migration
 
 ### طبقات القراءة
 
-`20260601_baseline_schema.sql` يسجّل الجداول الموجودة أصلًا في القاعدة، ولا يغيّر شيئًا فيها.
+`20260601_baseline_schema.sql` هو مخطط القاعدة الفعلية قبل هذه الملفات، ولا يغيّر شيئًا فيها.
 `20261223_reading_layers.sql` يضيف جداول جديدة دون تعديل جدول `hadith`:
 
 | الجدول | المحتوى |
@@ -55,13 +55,30 @@ npm run apply:migration
 | `hadith_fawaid` | فوائد الحديث |
 
 ```bash
-npm run apply:migration -- supabase/migrations/20261223_reading_layers.sql
-npm run import:words -- --volume 1
-npm run import:meanings -- --volume 1 --file glossary-vol1.json --review review.json
+node scripts/apply-migration.js supabase/migrations/20261223_reading_layers.sql
+node scripts/import-words.js --volume 1
+node scripts/import-meanings.js --volume 1 --file glossary-vol1.json --review review.json
 ```
 
 أمرا الاستيراد تجربة فقط ولا يحفظان شيئًا حتى تضيف `--apply`. وبعد تصحيح أي نص أعد تشغيل
 `import:words`، فتبقى أرقام الكلمات ومعها المعاني والتوقيت.
+
+### نسخة محلية للتجربة
+
+تحتاج Docker Desktop. الأوامر لـ PowerShell، والأمر الثالث يقرأ من القاعدة الفعلية فقط:
+
+```powershell
+npm install
+npx supabase login
+npx supabase db dump --remote=kslmekrqjypanipwsypr --data-only --schema public --file supabase/seed.sql
+npx supabase start
+$env:SUPABASE_DB_URL = "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+node scripts/import-words.js --volume 1 --apply
+node scripts/import-meanings.js --volume 1 --file glossary-vol1.json --apply
+```
+
+الجداول تظهر في `http://127.0.0.1:54323`. متغير `SUPABASE_DB_URL` يخص نافذة PowerShell نفسها، وبدونه
+تستخدم السكربتات القاعدة المكتوبة في `.env`. لا تشغّل `supabase db push`، فهو يكتب على القاعدة الفعلية.
 
 ## الصفحات
 
