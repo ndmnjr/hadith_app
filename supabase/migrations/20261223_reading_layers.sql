@@ -31,22 +31,35 @@ create index words_page_idx on public.words (page);
 
 comment on column public.words.page is 'Printed page the word is on, from start_page and the data-p markers in text_html';
 
--- One audio file. A recording can cover several pages and a page several recordings:
+-- Who reads. Adding a reciter is one row here plus their recordings and timings.
+create table public.reciters (
+  id bigint generated always as identity primary key,
+  name text not null unique check (name <> ''),
+  order_index integer not null default 0,
+  created_at timestamp with time zone not null default now()
+);
+
+comment on column public.reciters.order_index is 'Order in the list of reciters shown to the reader';
+
+-- One audio file by one reciter. A recording can cover several pages and a page several recordings:
 -- the two only meet through word_timings and words.page.
 create table public.recordings (
   id bigint generated always as identity primary key,
   book_id bigint not null references public.books(id) on delete cascade,
-  reciter text,
+  -- A reciter who has recordings cannot be deleted.
+  reciter_id bigint not null references public.reciters(id) on delete restrict,
   url text not null,
   duration numeric(9, 3) check (duration > 0),
   order_index integer not null,
-  created_at timestamp with time zone not null default now()
+  created_at timestamp with time zone not null default now(),
+  -- Deferrable so that recordings can be reordered inside one transaction.
+  constraint recordings_book_reciter_order_key unique (book_id, reciter_id, order_index) deferrable
 );
 
-create index recordings_book_order_idx on public.recordings (book_id, order_index);
+create index recordings_reciter_idx on public.recordings (reciter_id);
 
 comment on column public.recordings.duration is 'Seconds';
-comment on column public.recordings.order_index is 'Playing order within the book';
+comment on column public.recordings.order_index is 'Playing order within the book, for each reciter';
 
 -- When each word is read, in seconds from the start of the recording.
 -- Words that are not read aloud have no row.
@@ -115,7 +128,7 @@ do $$
 declare
   t text;
 begin
-  foreach t in array array['words', 'recordings', 'word_timings', 'word_meanings', 'hadith_fawaid'] loop
+  foreach t in array array['words', 'reciters', 'recordings', 'word_timings', 'word_meanings', 'hadith_fawaid'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('create policy "Public read" on public.%I for select to anon, authenticated using (true)', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
