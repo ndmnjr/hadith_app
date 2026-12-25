@@ -1,11 +1,7 @@
-require("dotenv").config({ quiet: true });
-const { Client } = require("pg");
+const { createClient } = require("./lib/db");
 
 async function main() {
-  const client = new Client({
-    connectionString: process.env.SUPABASE_DB_URL,
-    ssl: { rejectUnauthorized: false }
-  });
+  const client = createClient();
   await client.connect();
   const tables = await client.query(`
     select table_name

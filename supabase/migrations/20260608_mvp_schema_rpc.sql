@@ -326,50 +326,52 @@ as $$
   offset greatest(0, coalesce(p_offset, 0));
 $$;
 
-create or replace function public.app_get_single_hadith_details(p_hadith_id bigint)
-returns table (
-  hadith_id bigint,
-  hadith_number text,
-  hadith_text text,
-  hadith_text_html text,
-  hadith_type text,
-  short_takhreej text,
-  long_takhreej text,
-  chapter_name text,
-  book_name text,
-  volume_id bigint,
-  volume_name text,
-  narrators text,
-  hadith_order_index integer
-)
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select
-    h.id,
-    h.hadith_number,
-    h.text,
-    h.text_html,
-    h.type,
-    h.takhreej,
-    h.takhreej_full,
-    c.name,
-    b.name,
-    v.id,
-    v.name,
-    coalesce(string_agg(distinct r.name, '، ' order by r.name), '') as narrators,
-    h.order_index
-  from public.hadith h
-  join public.chapters c on c.id = h.chapter_id
-  join public.books b on b.id = c.book_id
-  join public.volumes v on v.id = b.volume_id
-  left join public.hadith_rawi hr on hr.hadith_id = h.id
-  left join public.rawis r on r.id = hr.rawi_id
-  where h.id = p_hadith_id
-  group by h.id, c.id, b.id, v.id;
-$$;
+CREATE OR REPLACE FUNCTION public.app_get_single_hadith_details(p_hadith_id bigint)
+ RETURNS TABLE(hadith_id bigint, hadith_number text, hadith_text text, hadith_text_html text, hadith_type text, short_takhreej text, long_takhreej text, hadith_order_index integer, chapter_id bigint, chapter_name text, book_id bigint, book_name text, volume_id bigint, volume_name text)
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+    RETURN QUERY
+    SELECT
+        h.id AS hadith_id,
+        h.hadith_number::text,
+        h.text::text AS hadith_text,
+        h.text_html::text,
+        h.type::text AS hadith_type,
+        h.takhreej::text AS short_takhreej,
+        h.takhreej_full::text AS long_takhreej,
+        h.order_index::integer AS hadith_order_index,
+        c.id AS chapter_id,
+        c.name::text AS chapter_name,
+        b.id AS book_id,
+        b.name::text AS book_name,
+        v.id AS volume_id,
+        v.name::text AS volume_name
+    FROM public.hadith h
+    JOIN public.chapters c ON h.chapter_id = c.id
+    JOIN public.books b ON c.book_id = b.id
+    JOIN public.volumes v ON b.volume_id = v.id
+    WHERE
+        -- Match the extracted structural attributes from the input ID
+        h.hadith_number = (SELECT sub_h.hadith_number FROM public.hadith sub_h WHERE sub_h.id = p_hadith_id)
+        AND c.id = (SELECT sub_h.chapter_id FROM public.hadith sub_h WHERE sub_h.id = p_hadith_id)
+        AND b.id = (
+            SELECT sub_c.book_id
+            FROM public.hadith sub_h
+            JOIN public.chapters sub_c ON sub_h.chapter_id = sub_c.id
+            WHERE sub_h.id = p_hadith_id
+        )
+        AND v.id = (
+            SELECT sub_b.volume_id
+            FROM public.hadith sub_h
+            JOIN public.chapters sub_c ON sub_h.chapter_id = sub_c.id
+            JOIN public.books sub_b ON sub_c.book_id = sub_b.id
+            WHERE sub_h.id = p_hadith_id
+        )
+    ORDER BY
+        h.order_index ASC;
+END;
+$function$;
 
 create or replace function public.app_get_hadith_context(p_hadith_id bigint)
 returns table (

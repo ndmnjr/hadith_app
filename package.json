@@ -7,7 +7,10 @@
     "start": "node server.js",
     "check:db": "node scripts/check-db.js",
     "apply:migration": "node scripts/apply-migration.js",
-    "test": "node scripts/check-db.js"
+    "import:words": "node scripts/import-words.js",
+    "import:meanings": "node scripts/import-meanings.js",
+    "test": "node scripts/check-db.js",
+    "test:words": "node --test scripts/lib/words.test.js"
   },
   "keywords": [
     "hadith",

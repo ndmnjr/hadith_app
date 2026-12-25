@@ -6,3 +6,8 @@ node_modules/
 *.log
 dist/
 coverage/
+
+# Copies of the data, for local use only
+supabase/seed.sql
+/glossary*.json
+/review*.json
