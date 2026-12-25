@@ -2,14 +2,17 @@
   "name": "hadith_app",
   "version": "1.0.0",
   "description": "منصة كتب الحديث للشيخ يحيى اليحيى - MVP",
-  "main": "server.js",
   "scripts": {
-    "start": "node server.js",
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "prepare": "svelte-kit sync || echo ''",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:db": "node scripts/check-db.js",
     "apply:migration": "node scripts/apply-migration.js",
     "import:words": "node scripts/import-words.js",
     "import:meanings": "node scripts/import-meanings.js",
-    "test": "node scripts/check-db.js",
+    "test": "node --test \"src/**/*.test.ts\" scripts/lib/words.test.js",
     "test:words": "node --test scripts/lib/words.test.js"
   },
   "keywords": [
@@ -20,10 +23,30 @@
   ],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
+  "type": "module",
   "devDependencies": {
+    "@sveltejs/adapter-vercel": "^7.0.5",
+    "@sveltejs/kit": "^3.7.0",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@types/node": "^22.0.0",
     "dotenv": "^17.4.2",
     "pg": "^8.21.0",
-    "playwright": "^1.60.0"
+    "playwright": "^1.60.0",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6"
+  },
+  "private": true,
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "engines": {
+    "node": "^22.18 || ^24"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "bootstrap": "5.3.3",
+    "xlsx": "0.18.5"
   }
 }
