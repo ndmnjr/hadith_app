@@ -885,10 +885,13 @@
         .filter((row) => row.page_number != null && browseRowSpan(row)[0] <= pageNumber && pageNumber <= browseRowSpan(row)[1])
         .sort(compareBrowseRows);
       const showTakhreej = document.querySelector("[name=show_takhreej]").checked;
-      const page = paginateBrowseHtml(buildBrowseBlocks(rows, { showTakhreej, markPages: true }).join(""))
-        .find((item) => item.n === pageNumber);
-      ui.content.innerHTML = page
-        ? `<article class="browse-reading-panel">${page.html}<div class="browse-page-foot">${toArabicDigits(pageNumber)}</div></article>`
+      // A page can come back in several pieces: a footnote may end on the next page while the text after it is still on this one.
+      const pageHtml = paginateBrowseHtml(buildBrowseBlocks(rows, { showTakhreej, markPages: true }).join(""))
+        .filter((item) => item.n === pageNumber)
+        .map((item) => item.html)
+        .join("");
+      ui.content.innerHTML = pageHtml
+        ? `<article class="browse-reading-panel">${pageHtml}<div class="browse-page-foot">${toArabicDigits(pageNumber)}</div></article>`
         : '<div class="panel text-center text-muted">لا يوجد نص في هذه الصفحة.</div>';
       setRows(rows, browseExportColumns());
       setStatus(`صفحة ${toArabicDigits(pageNumber)} — عدد النصوص: ${toArabicDigits(rows.length)}`);
