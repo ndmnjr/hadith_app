@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import Navbar from '#lib/components/Navbar.svelte';
+	import SiteHeader from '#lib/components/SiteHeader.svelte';
 
 	const missing = $derived(page.status === 404);
 	const title = $derived(missing ? 'الصفحة غير موجودة' : 'تعذّر تحميل الصفحة');
@@ -8,7 +8,7 @@
 
 <svelte:head><title>{title}</title></svelte:head>
 
-<Navbar />
+<SiteHeader />
 <main class="page-wrap">
 	<h1 class="page-title">{title}</h1>
 	<p class="page-subtitle">

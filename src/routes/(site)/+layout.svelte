@@ -1,9 +1,9 @@
 <script lang="ts">
-	import Navbar from '#lib/components/Navbar.svelte';
+	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 </script>
 
-<Navbar />
+<SiteHeader />
 {@render children()}

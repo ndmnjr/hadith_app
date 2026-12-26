@@ -1,0 +1,193 @@
+/*
+ * Colours of the site. The reader chooses a look (data-look) and a paper (data-paper); the
+ * script in app.html sets both on <html> before the page is drawn. Dark mode is the dark paper.
+ *
+ * The top bar is the cover of the book and what is under it is paper. Red and green are for
+ * the text of Bukhari and Muslim only.
+ */
+@font-face {
+	font-family: 'Kitab';
+	src: url('/fonts/kitab-base.woff2') format('woff2');
+	font-weight: 400;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Kitab';
+	src: url('/fonts/kitab-base-bold.woff2') format('woff2');
+	font-weight: 700;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Kitab Phrases';
+	src: url('/fonts/kitab-phrases.woff2') format('woff2');
+	font-display: swap;
+}
+
+:root {
+	color-scheme: light;
+
+	/* Cover: top bar */
+	--cover: #0d3b2a;
+	--cover-hover: #1a5640;
+	--on-cover: #fff;
+	--highlight: #fff;
+
+	/* Paper */
+	--bg: #fff;
+	--soft: #eff4f1;
+	--ink: #15181d;
+	--muted: #56645d;
+	--line: #d3dfd9;
+	--brand: #12503a;
+	--on-brand: #fff;
+	--ref: #8a5a14;
+	--range: #d9ebe2;
+	--focus: #a8690f;
+	--flash: #ffd766;
+	--danger: #9b3a32;
+	--muslim: #00803a;
+	--bukhari: #c80000;
+
+	/* Text: the size, line height and width are chosen by the reader */
+	--reading-size: 27px;
+	--reading-leading: 2.2;
+	--reading-width: 720px;
+	--font-text: 'Kitab Phrases', 'Kitab', 'Noto Naskh Arabic', 'Geeza Pro', 'Traditional Arabic',
+		'Times New Roman', serif;
+	--font-ui: 'IBM Plex Sans Arabic', system-ui, 'Geeza Pro', sans-serif;
+
+	--bar-height: 60px;
+}
+
+@media (max-width: 760px) {
+	:root {
+		--reading-size: 23px;
+		--bar-height: 54px;
+	}
+}
+
+/* Paper of the light mode */
+:root[data-paper='cream'] {
+	--bg: #fdf8ea;
+	--soft: #f5eedb;
+	--line: #e2d8bd;
+	--muted: #665f4c;
+}
+:root[data-paper='ivory'] {
+	--bg: #fffcf5;
+	--soft: #f8f3e6;
+	--line: #e6dfce;
+	--muted: #645f52;
+}
+
+/* Looks */
+:root[data-look='blue'] {
+	--cover: #142c6b;
+	--cover-hover: #22429a;
+	--soft: #eff2f9;
+	--line: #d4dbe9;
+	--muted: #586173;
+	--brand: #1b3b8c;
+	--ref: var(--brand);
+	--range: #dae4fa;
+}
+:root[data-look='classic'] {
+	--cover: #4b2a1a;
+	--cover-hover: #6a3f28;
+	--on-cover: #fbf1db;
+	--highlight: #d9b46a;
+	--brand: #7a4420;
+	--ref: var(--brand);
+	--range: #efdfc0;
+	--font-ui: 'Amiri', 'Noto Naskh Arabic', serif;
+}
+:root[data-look='calm'] {
+	--cover: var(--bg);
+	--cover-hover: var(--soft);
+	--on-cover: var(--ink);
+	--highlight: var(--brand);
+	--brand: #0f6674;
+	--ref: var(--brand);
+	--range: #d7ecef;
+}
+
+/* Dark mode, in every look */
+:root[data-paper='dark'] {
+	color-scheme: dark;
+	--cover: #0b2a1f;
+	--cover-hover: #174533;
+	--highlight: #dcefe6;
+	--bg: #141414;
+	--soft: #1f2125;
+	--ink: #ecebe6;
+	--muted: #a5abb6;
+	--line: #363a42;
+	--brand: #a5d3bd;
+	--on-brand: #0b2a1f;
+	--ref: #e2b25c;
+	--range: #1f4334;
+	--focus: #e2b25c;
+	--flash: #7d5c06;
+	--danger: #ff8378;
+	--muslim: #48cd83;
+	--bukhari: #ff8378;
+}
+:root[data-paper='dark'][data-look='blue'] {
+	--cover: #101f47;
+	--cover-hover: #1d3370;
+	--highlight: #dfe8ff;
+	--brand: #9db9ff;
+	--on-brand: #10203a;
+	--range: #26365f;
+}
+:root[data-paper='dark'][data-look='classic'] {
+	--cover: #2a170d;
+	--cover-hover: #472a1a;
+	--highlight: #d9b46a;
+	--brand: #e0b878;
+	--on-brand: #2a170d;
+	--range: #46321c;
+}
+:root[data-paper='dark'][data-look='calm'] {
+	--cover: var(--bg);
+	--cover-hover: var(--soft);
+	--highlight: var(--brand);
+	--brand: #7fcfdc;
+	--on-brand: #0b2429;
+	--range: #1d3f46;
+}
+/* A quiet grey instead of black, with softer text */
+:root[data-paper='dark'][data-dim] {
+	--bg: #2a2d31;
+	--soft: #34383d;
+	--ink: #dcdbd6;
+	--muted: #b0b6be;
+	--line: #474c53;
+}
+
+/* Paper is always white in print */
+@media print {
+	:root:root:root {
+		color-scheme: light;
+		--bg: #fff;
+		--soft: #fff;
+		--ink: #000;
+		--muted: #444;
+		--line: #bbb;
+		--brand: #12503a;
+		--ref: #8a5a14;
+		--muslim: #00803a;
+		--bukhari: #c80000;
+	}
+}
+
+/* Bootstrap, used by the pages that are not redesigned yet, takes the same colours */
+:root,
+[data-bs-theme] {
+	--bs-body-bg: var(--bg);
+	--bs-body-color: var(--ink);
+	--bs-emphasis-color: var(--ink);
+	--bs-secondary-color: var(--muted);
+	--bs-tertiary-bg: var(--soft);
+	--bs-border-color: var(--line);
+}

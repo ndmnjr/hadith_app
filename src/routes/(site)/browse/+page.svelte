@@ -12,8 +12,6 @@
 
 	const FLASH_MS = 1200;
 
-	/** Font size in pixels. Until it is chosen, the size in app.css is used. */
-	let readingSize = $state<number>();
 	let fullTakhreej = $state(false);
 	let treeOpen = $state(false);
 	let openBooks = $state<Record<number, boolean>>({});
@@ -122,7 +120,7 @@
 
 <svelte:window {onkeydown} />
 
-<main class="page-wrap" style:--reading-size={readingSize && `${readingSize}px`}>
+<main class="page-wrap">
 	<PageHeader
 		title="عرض المجلدات والأحاديث"
 		subtitle="تصفح شجري ثم عرض النصوص حسب ترتيبها."
@@ -141,17 +139,6 @@
 						<option value={volume.id}>{volume.name}</option>
 					{/each}
 				</select>
-			</div>
-			<div>
-				<label class="form-label" for="reading-size">حجم النص</label><input
-					class="form-range"
-					id="reading-size"
-					type="range"
-					min="18"
-					max="34"
-					value={readingSize ?? 22}
-					oninput={(event) => (readingSize = event.currentTarget.valueAsNumber)}
-				/>
 			</div>
 			<div class="form-check mb-2">
 				<input
