@@ -1,52 +1,62 @@
 <script lang="ts">
-	import FilterForm from '#lib/components/FilterForm.svelte';
-	import PageHeader from '#lib/components/PageHeader.svelte';
-	import Results from '#lib/components/Results.svelte';
-	import type { PageProps } from './$types';
+	import { ar, count, NARRATORS } from '#lib/arabic.ts';
+	import OpeningLine from '#lib/tools/OpeningLine.svelte';
+	import Pager from '#lib/tools/Pager.svelte';
+	import { musnadTool as tool } from '#lib/tools/state.svelte.ts';
+	import ToolPage from '#lib/tools/ToolPage.svelte';
 
-	let { data }: PageProps = $props();
+	/** About this many hadiths in a page. The hadiths of a narrator are not split over two. */
+	const PAGE_SIZE = 20;
 
-	let count = $derived(data.count);
+	$effect(() => tool.load(tool.url('musnad', { hadiths: tool.hadiths, page: tool.page })));
+	const results = $derived(tool.results);
+	const most = $derived(Math.max(...(results?.bars.map((bar) => bar.narrators) ?? [])));
 </script>
 
-<main class="page-wrap">
-	<PageHeader
-		badge="المرويات"
-		title="مسند الرواة"
-		subtitle="إظهار الرواة الذين لهم عدد محدد من المرويات ضمن نطاق معين."
-	/>
-	<FilterForm
-		tree={data.tree}
-		filters={data.filters}
-		columns={['col-md-3', 'col-md-3', 'col-md-3']}
-		submitLabel="بحث"
-		onclear={() => (count = 1)}
-	>
-		{#snippet before()}
-			<div class="col-md-3">
-				<label class="form-label" for="musnad-count">عدد المرويات</label>
-				<input
-					class="form-control"
-					id="musnad-count"
-					name="count"
-					type="number"
-					min="1"
-					bind:value={count}
-				/>
-			</div>
-		{/snippet}
-	</FilterForm>
-	<Results
-		rows={data.rows}
-		error={data.error}
-		columns={[
-			'rawi_name',
-			'narration_count',
-			'hadith_number',
-			'hadith_text',
-			'volume_name',
-			'book_name',
-			'chapter_name'
-		]}
-	/>
-</main>
+<ToolPage
+	title="مسند الرواة"
+	intro="اختر عدد الأحاديث لترى من روى هذا العدد في النطاق الذي حددته."
+	{tool}
+	note={results?.total
+		? `${count(results.total, NARRATORS)}، لكل منهم ${count(results.hadiths)}`
+		: ''}
+	exportUrl={results?.total
+		? tool.url('export', { kind: 'musnad', hadiths: results.hadiths })
+		: undefined}
+>
+	{#if results?.total}
+		<div class="bars" role="group" aria-label="عدد الأحاديث">
+			{#each results.bars as { hadiths, narrators } (hadiths)}
+				<button
+					aria-pressed={hadiths === results.hadiths}
+					aria-label="{count(hadiths)}: {ar(narrators)} من الرواة"
+					onclick={() => {
+						tool.hadiths = hadiths;
+						tool.page = 1;
+					}}
+					><i style="height: {Math.max(4, (narrators / most) * 100)}%"></i><span>{ar(hadiths)}</span
+					></button
+				>
+			{/each}
+		</div>
+		<p class="cap">تحت كل عمود عدد الأحاديث، وارتفاعه عدد الرواة. اضغط عمودًا.</p>
+		{#each results.narrators as { id, name, count: number, rows } (id)}
+			<section class="rw s">
+				<h2><a href="/narrators?id={id}">{name}</a></h2>
+				{#each rows as hit (hit.id)}<OpeningLine {hit} />{/each}
+				{#if number > rows.length}
+					<a class="lnk" href="/narrators?id={id}">بقية أحاديثه ({ar(number - rows.length)})</a>
+				{/if}
+			</section>
+		{/each}
+		<Pager
+			page={tool.page}
+			total={results.total}
+			size={Math.max(1, Math.floor(PAGE_SIZE / results.hadiths))}
+			unit="الرواة "
+			onpage={(number) => (tool.page = number)}
+		/>
+	{:else if results}
+		<p class="no2">لا يوجد رواة في هذا النطاق.</p>
+	{/if}
+</ToolPage>

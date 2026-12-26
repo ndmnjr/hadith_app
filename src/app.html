@@ -3,8 +3,34 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<link rel="icon" href="/favicon.ico" type="image/x-icon" />
+		<link rel="icon" href="/favicon.ico" sizes="32x32" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<link rel="preload" href="/fonts/kitab-base.woff2" as="font" type="font/woff2" crossorigin />
+		<script>
+			// Here and not in a component, so that the page is drawn once in the chosen colours.
+			// The choices and their names are in src/lib/display.svelte.ts.
+			function applyDisplay(choices) {
+				const root = document.documentElement;
+				const { look = 'main', mode = 'auto', paper = 'white', leading = 2.2, width = 720 } = choices;
+				const { size = matchMedia('(max-width: 760px)').matches ? 23 : 27 } = choices;
+				const dark =
+					mode === 'dark' ||
+					mode === 'dim' ||
+					(mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+				root.dataset.look = look;
+				root.dataset.paper = dark ? 'dark' : paper;
+				root.classList.toggle('dim', mode === 'dim');
+				root.style.setProperty('--fs', size + 'px');
+				root.style.setProperty('--lh', leading);
+				root.style.setProperty('--w', width + 'px');
+			}
+			try {
+				applyDisplay(JSON.parse(localStorage.getItem('display')) ?? {});
+			} catch {
+				applyDisplay({});
+			}
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="tap">

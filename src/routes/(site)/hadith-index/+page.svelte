@@ -1,27 +1,30 @@
 <script lang="ts">
-	import FilterForm from '#lib/components/FilterForm.svelte';
-	import PageHeader from '#lib/components/PageHeader.svelte';
-	import Results from '#lib/components/Results.svelte';
-	import type { PageProps } from './$types';
+	import { count } from '#lib/arabic.ts';
+	import OpeningLine from '#lib/tools/OpeningLine.svelte';
+	import Pager from '#lib/tools/Pager.svelte';
+	import { indexTool as tool } from '#lib/tools/state.svelte.ts';
+	import ToolPage from '#lib/tools/ToolPage.svelte';
 
-	let { data }: PageProps = $props();
+	$effect(() => tool.load(tool.url('index', { page: tool.page })));
 </script>
 
-<main class="page-wrap">
-	<PageHeader
-		badge="فهرس علمي"
-		title="فهرس أطراف الحديث"
-		subtitle="أول خمس عشرة كلمة من كل نص مع موضعه."
-	/>
-	<FilterForm
-		tree={data.tree}
-		filters={data.filters}
-		columns={['col-md-4', 'col-md-4', 'col-md-4']}
-		submitLabel="عرض الفهرس"
-	/>
-	<Results
-		rows={data.rows}
-		error={data.error}
-		columns={['hadith_number', 'hadith_beginning', 'volume_name', 'book_name', 'chapter_name']}
-	/>
-</main>
+<ToolPage
+	title="فهرس الأطراف"
+	intro="أول كل حديث وموضعه، ومعها أحاديث الحواشي."
+	{tool}
+	note={tool.results ? count(tool.results.total) : ''}
+	exportUrl={tool.results?.total ? tool.url('export', { kind: 'index' }) : undefined}
+>
+	{#if tool.results}
+		{#each tool.results.rows as hit (hit.id)}
+			<OpeningLine {hit} />
+		{:else}
+			<p class="no2">لا توجد أحاديث في هذا النطاق.</p>
+		{/each}
+		<Pager
+			page={tool.page}
+			total={tool.results.total}
+			onpage={(number) => (tool.page = number)}
+		/>
+	{/if}
+</ToolPage>

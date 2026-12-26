@@ -1,111 +1,110 @@
 <script lang="ts">
-	import FilterForm from '#lib/components/FilterForm.svelte';
-	import PageHeader from '#lib/components/PageHeader.svelte';
-	import Results from '#lib/components/Results.svelte';
-	import type { Rawi } from '#lib/types.ts';
-	import type { PageProps } from './$types';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { bareText, count, NARRATORS } from '#lib/arabic.ts';
+	import HitCard from '#lib/tools/HitCard.svelte';
+	import NarratorSearch from '#lib/tools/NarratorSearch.svelte';
+	import Pager from '#lib/tools/Pager.svelte';
+	import { narratorsTool as tool } from '#lib/tools/state.svelte.ts';
+	import ToolPage from '#lib/tools/ToolPage.svelte';
+	import type { NarratorName, NarratorResults } from '#lib/types.ts';
 
-	let { data }: PageProps = $props();
+	const ORDERS = [
+		['count', 'الأكثر حديثًا'],
+		['name', 'ترتيب أبجدي']
+	] as const;
+	const LONG_BIO = 420;
 
-	const TYPING_PAUSE = 250;
+	/** The chosen narrators are in the address: ?id=3&id=7 */
+	const ids = $derived(page.url.searchParams.getAll('id').map(Number).filter(Boolean));
+	const address = (chosen: number[]) =>
+		chosen.length ? `/narrators?${chosen.map((id) => `id=${id}`).join('&')}` : '/narrators';
 
-	let rawis = $derived(data.rawis);
-	let query = $state('');
-	let suggestions = $state.raw<Rawi[]>([]);
-	let message = $state<string | null>(null);
-	let timer: ReturnType<typeof setTimeout>;
+	$effect(() =>
+		tool.load(tool.url('narrators', { id: ids, at: ids.map((id) => tool.pages[id] ?? 1) }))
+	);
 
-	async function search(text: string): Promise<Rawi[]> {
-		const response = await fetch(`/api/rawis?q=${encodeURIComponent(text)}`);
-		if (!response.ok) throw new Error(`rawis: ${response.status}`);
-		return response.json();
-	}
-
-	function suggest() {
-		clearTimeout(timer);
-		timer = setTimeout(async () => {
-			const text = query;
-			const found = await search(text).catch(() => []);
-			if (text === query) suggestions = found;
-		}, TYPING_PAUSE);
-	}
-
-	async function add() {
-		try {
-			const [found] = await search(query);
-			message = found ? null : 'لم نجد راويًا بهذا الاسم.';
-			if (!found) return;
-			if (!rawis.some((rawi) => rawi.rawi_id === found.rawi_id)) rawis = [...rawis, found];
-			query = '';
-		} catch {
-			message = 'تعذّر البحث عن الراوي. حاول مرة أخرى.';
-		}
-	}
+	// The results of the page before stay until the new ones arrive, and the two kinds differ.
+	const isChosen = (row?: NarratorName | NarratorResults) => !!row && 'rows' in row;
+	const chosen = $derived(
+		ids.length && isChosen(tool.results?.[0]) ? (tool.results as NarratorResults[]) : null
+	);
+	const names = $derived(
+		!ids.length && tool.results && !isChosen(tool.results[0])
+			? (tool.results as NarratorName[])
+			: null
+	);
+	const sorted = $derived(
+		names && tool.order === 'name'
+			? names
+					.map((row) => ({ ...row, bare: bareText(row.name) }))
+					.sort((a, b) => a.bare.localeCompare(b.bare, 'ar'))
+			: names
+	);
+	const total = $derived(chosen?.reduce((sum, narrator) => sum + narrator.total, 0) ?? 0);
+	const shorten = (bio: string) => `${bio.slice(0, bio.lastIndexOf(' ', 380))}…`;
 </script>
 
-<main class="page-wrap">
-	<PageHeader
-		badge="السند والمعرفة"
-		title="البحث في الرواة"
-		subtitle="ابحث باسم الراوي أو أحد أسمائه الأخرى، ثم اعرض مروياته."
-	/>
-	<FilterForm
-		tree={data.tree}
-		filters={data.filters}
-		columns={['col-lg-2', 'col-lg-3', 'col-lg-3']}
-		submitLabel="عرض المرويات"
-		onclear={() => {
-			rawis = [];
-			query = '';
-			message = null;
-		}}
-	>
-		{#snippet before()}
-			<div class="col-lg-4">
-				<label class="form-label" for="rawi-query">اسم الراوي</label>
-				<div class="input-group">
-					<input
-						class="form-control"
-						id="rawi-query"
-						list="rawi-suggestions"
-						placeholder="مثال: ابن عمر"
-						bind:value={query}
-						oninput={suggest}
-					/>
-					<button class="btn btn-outline-primary" type="button" onclick={add}>إضافة</button>
-				</div>
-				<datalist id="rawi-suggestions">
-					{#each suggestions as rawi, i (i)}
-						<option value={rawi.rawi_name}>{rawi.matched_alias || rawi.rawi_name}</option>
-					{/each}
-				</datalist>
-				<div class="mt-2">
-					{#each rawis as rawi (rawi.rawi_id)}
-						<input type="hidden" name="rawi" value={rawi.rawi_id} />
-						<span class="rawi-chip"
-							>{rawi.rawi_name}
-							<button
-								type="button"
-								aria-label="حذف {rawi.rawi_name}"
-								onclick={() => (rawis = rawis.filter((other) => other !== rawi))}>×</button
-							>
-						</span>
-					{/each}
-					{#if message}<div class="text-danger" role="status">{message}</div>{/if}
-				</div>
-			</div>
-		{/snippet}
-	</FilterForm>
-	<Results
-		rows={data.rows}
-		error={data.error}
-		columns={[
-			'rawi_name',
-			'hadith_number',
-			'hadith_text',
-			'volume_name',
-			'book_name',
-			'chapter_name'
-		]}
-	/>
-</main>
+<ToolPage
+	title="البحث في الرواة"
+	intro="اختر راويًا أو أكثر لترى الترجمة والأحاديث."
+	{tool}
+	note={chosen ? count(total) : names ? `${count(names.length, NARRATORS)} في هذا النطاق` : ''}
+	exportUrl={total ? tool.url('export', { kind: 'narrators', id: ids }) : undefined}
+>
+	{#snippet ask()}
+		<NarratorSearch onchoose={(id) => goto(address([...new Set([...ids, id])]))} />
+	{/snippet}
+
+	{#if chosen}
+		<p class="tries on">
+			{#each chosen as { id, name } (id)}
+				<button onclick={() => goto(address(ids.filter((other) => other !== id)))}
+					>{name}<span aria-hidden="true">×</span></button
+				>
+			{/each}
+			<a href="/narrators">كل الرواة</a>
+		</p>
+		{#each chosen as { id, name, aliases, bio, death, musnad, source, total: number, rows } (id)}
+			<section class="rw">
+				<h2>{name}</h2>
+				{#if aliases.length}<p class="cap">يرد أيضًا باسم: {aliases.join('، ')}</p>{/if}
+				{#if bio}
+					{const long = $derived(bio.length > LONG_BIO)}
+					<p class="bio">{long && !tool.wholeBio ? shorten(bio) : bio}</p>
+					{#if long}
+						<button class="lnk" onclick={() => (tool.wholeBio = !tool.wholeBio)}
+							>{tool.wholeBio ? 'اختصر الترجمة' : 'اقرأ الترجمة كاملة'}</button
+						>
+					{/if}
+					{#if death}<dl><dt>الوفاة</dt><dd>{death}</dd></dl>{/if}
+					{#if musnad}<dl><dt>المسند</dt><dd>{musnad}</dd></dl>{/if}
+					{#if source}<p class="cap">المصدر: {source}</p>{/if}
+				{:else}
+					<p class="cap">ترجمة هذا الراوي قيد الإعداد.</p>
+				{/if}
+				<h3 id="hadiths-{id}" tabindex="-1" data-rw>{count(number)} في هذا النطاق</h3>
+				{#each rows as hit (hit.id)}<HitCard {hit} />{/each}
+				<Pager
+					page={tool.pages[id] ?? 1}
+					total={number}
+					top="#hadiths-{id}"
+					onpage={(to) => (tool.pages[id] = to)}
+				/>
+			</section>
+		{/each}
+	{:else if sorted}
+		<div class="seg rs2" role="group" aria-label="الترتيب">
+			{#each ORDERS as [order, name] (order)}
+				<button aria-pressed={order === tool.order} onclick={() => (tool.order = order)}
+					>{name}</button
+				>
+			{/each}
+		</div>
+		<div class="names">
+			{#each sorted as { id, name, count: number } (id)}
+				<a href="/narrators?id={id}"><b>{name}</b><span>{count(number)}</span></a>
+			{/each}
+		</div>
+	{/if}
+</ToolPage>
