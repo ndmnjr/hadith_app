@@ -4,27 +4,44 @@
 
 ## التقنية
 
-- HTML حقيقي داخل `public/*.html`
-- CSS حقيقي داخل `public/css/styles.css`
-- JavaScript حقيقي داخل `public/js/app.js`
-- Supabase PostgreSQL + RPC
-- Vercel Static + Serverless config endpoint
+- SvelteKit 3 وSvelte 5 وTypeScript
+- Supabase PostgreSQL، والقراءة عبر دوال RPC من الخادم فقط
+- Vercel، والإعدادات في `vercel.json`
+
+| المكان | المحتوى |
+|---|---|
+| `src/routes/(site)/` | صفحات الزوار، ولكل صفحة مجلد |
+| `src/routes/api/` | روابط البيانات التي تطلبها الصفحات أثناء التصفح |
+| `src/lib/server/` | الاتصال بقاعدة البيانات، ولا يصل إلى المتصفح |
+| `src/lib/components/` | الأجزاء المشتركة: القائمة والفلاتر والنتائج ونافذة الحديث |
+| `src/lib/browse/` | تقسيم النصوص إلى صفحات الكتاب وعرضها |
+| `src/app.css` | تنسيق الموقع |
+| `static/` | الخطوط والصور |
+| `scripts/` و`supabase/` | سكربتات القاعدة وملفات الهجرة |
+
+القوس في `(site)` يجمع صفحات الزوار دون أن يظهر في الرابط.
 
 ## التشغيل المحلي
 
+تحتاج Node.js إصدار 22.18 أو أحدث، أو 24.
+
 1. انسخ `.env.example` إلى `.env`.
-2. أضف مفاتيح Supabase وقيمة `SUPABASE_DB_URL`.
+2. أضف `SUPABASE_URL` و`SUPABASE_ANON_KEY`. أما `SUPABASE_DB_URL` فتحتاجه سكربتات القاعدة فقط.
 3. شغل:
 
 ```bash
 npm install
-npm start
+npm run dev
 ```
 
-ثم افتح:
+ثم افتح `http://localhost:5173`. أي تعديل تحفظه يظهر في الصفحة مباشرة.
 
-```text
-http://localhost:3000
+قبل رفع أي تعديل:
+
+```bash
+npm run check
+npm test
+npm run build
 ```
 
 ## قاعدة البيانات
@@ -64,6 +81,28 @@ node scripts/import-meanings.js --volume 1 --file glossary-vol1.json --review re
 أمرا الاستيراد تجربة فقط ولا يحفظان شيئًا حتى تضيف `--apply`. وبعد تصحيح أي نص أعد تشغيل
 `import:words`، فتبقى أرقام الكلمات ومعها المعاني والتوقيت.
 
+### صفحات الكتاب المطبوع
+
+`20261224_printed_pages.sql` يضيف مكان حفظ الصور `book-pages` في Supabase Storage وجدولين:
+
+| الجدول | المحتوى |
+|---|---|
+| `printed_pages` | صفحة من مجلد: مسار صورتها داخل `book-pages`، وعرضها وارتفاعها |
+| `word_boxes` | مكان كل كلمة على صورة صفحتها، بالنسبة المئوية من الصورة كاملة |
+
+صفحة الكلمة على المطبوع هي `word_boxes.page`. والكلمة التي ليست في المطبوع لا صف لها.
+
+### مقدمة المجلد
+
+`20261226_volume_intro.sql` يضيف جدولين للمقدمة. هي تابعة للمجلد نفسه، وليست كتابًا ولا بابًا ولا حديثًا:
+
+| الجدول | المحتوى |
+|---|---|
+| `volume_intro_sections` | قسم من المقدمة: ترتيبه وعنوانه ونصه، وفي النص علامة `data-p` عند بداية كل صفحة |
+| `volume_intro_pages` | صفحة من المقدمة: حرفها في المطبوع، ومسار صورتها داخل `book-pages` |
+
+المجلد الذي ليس له صفوف فيهما ليست له مقدمة.
+
 ### نسخة محلية للتجربة
 
 تحتاج Docker Desktop. الأوامر لـ PowerShell، والأمر الثالث يقرأ من القاعدة الفعلية فقط:
@@ -83,10 +122,13 @@ node scripts/import-meanings.js --volume 1 --file glossary-vol1.json --apply
 
 ## الصفحات
 
-- `/index.html` الصفحة الرئيسية
-- `/browse.html` عرض المجلدات والأحاديث
-- `/search.html` البحث في الأحاديث
-- `/hadith-index.html` فهرس أطراف الحديث
-- `/narrators.html` البحث في الرواة
-- `/musnad.html` مسند الرواة
-- `/hadith.html?id=1` عرض حديث مفرد
+- `/` الصفحة الرئيسية
+- `/browse` عرض المجلدات والأحاديث، ومنها `/browse?volume=1&page=12`
+- `/search` البحث في الأحاديث
+- `/hadith-index` فهرس أطراف الحديث
+- `/narrators` البحث في الرواة
+- `/musnad` مسند الرواة
+- `/hadith?id=1` عرض حديث مفرد
+- `/about` اعرف أكثر
+
+الروابط القديمة المنتهية بـ `.html` تتحول إلى هذه الروابط.

@@ -11,3 +11,8 @@ coverage/
 supabase/seed.sql
 /glossary*.json
 /review*.json
+
+# SvelteKit
+/.svelte-kit/
+/build/
+vite.config.ts.timestamp-*
