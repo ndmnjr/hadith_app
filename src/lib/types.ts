@@ -1,9 +1,112 @@
-export type HadithType = 'main' | 'sub' | 'part' | 'h_main' | 'h_part' | 'h_sub';
+/** Kind of a row of the hadith table: h_ rows come from the footnotes. */
+export type TextType = 'main' | 'sub' | 'part' | 'h_main' | 'h_part';
 
-export interface FilterTree {
-	volumes: { id: number; name: string }[];
-	books: { id: number; name: string; volume_id: number }[];
-	chapters: { id: number; name: string; book_id: number }[];
+export interface IntroSection {
+	title: string;
+	html: string;
+}
+
+export interface TreeChapter {
+	id: number;
+	book: number;
+	name: string;
+	/** Printed pages it covers, when they are known */
+	from: number | null;
+	to: number | null;
+}
+
+export interface TreeBook {
+	id: number;
+	volume: number;
+	name: string;
+	from: number | null;
+	to: number | null;
+	/** Hadith numbers, in order */
+	numbers: number[];
+}
+
+/** Everything the indexes, the filters and the home page need, without the texts themselves. */
+export interface Tree {
+	/** Open volumes and how many texts each has. The others are shown as «قريبًا». */
+	volumes: { id: number; texts: number }[];
+	books: TreeBook[];
+	chapters: TreeChapter[];
+	intro: IntroSection[];
+	reciters: { id: number; name: string }[];
+	recordings: Recording[];
+}
+
+export interface Recording {
+	id: number;
+	reciter: number;
+	book: number;
+	url: string;
+	duration: number;
+}
+
+export interface Benefit {
+	quote: string;
+	text: string;
+	/** Numbers of the first and last word of the quotation in the text */
+	at?: [from: number, to: number];
+}
+
+export interface ReaderText {
+	id: number;
+	chapter: number;
+	/** Hadith number */
+	no: number;
+	type: TextType;
+	html: string;
+	/** Its opening words, as in the index */
+	opening: string;
+	/** Number of its first word. 0 when the volume has no words table. */
+	first: number;
+	page: number | null;
+	takhreej?: string;
+	longTakhreej?: string;
+	benefits: Benefit[];
+}
+
+export interface Meaning {
+	from: number;
+	to: number;
+	text: string;
+}
+
+/** Word, recording id, start and end in seconds from the start of the recording */
+export type Timing = [word: number, recording: number, start: number, end: number];
+
+export interface ReaderBook {
+	id: number;
+	volume: number;
+	name: string;
+	first: number;
+	chapters: { id: number; name: string; first: number }[];
+	texts: ReaderText[];
+	meanings: Meaning[];
+	timings: Timing[];
+}
+
+export interface PrintedPage {
+	page: number;
+	src: string;
+	width: number;
+	height: number;
+	/** Place of each word, in percent of the image */
+	boxes: [word: number, x: number, y: number, w: number, h: number][];
+}
+
+/** A hadith from its main text to the last of its narrations and footnotes */
+export interface WholeHadith {
+	/** The text that was asked for */
+	id: number;
+	volume: number;
+	book: number;
+	chapter: number;
+	from: number | null;
+	to: number | null;
+	texts: ReaderText[];
 }
 
 export interface Filters {
@@ -12,78 +115,84 @@ export interface Filters {
 	chapters: number[];
 }
 
-/** A row of any results list. Each list fills only some of the fields. */
-export interface ResultRow {
-	hadith_id: number;
-	hadith_number?: string | null;
-	hadith_beginning?: string | null;
-	hadith_text?: string | null;
-	hadith_type?: HadithType | null;
-	rawi_id?: number | null;
-	rawi_name?: string | null;
-	narration_count?: number | null;
-	volume_name?: string | null;
-	book_name?: string | null;
-	chapter_name?: string | null;
-	narrators?: string | null;
-	page_number?: number | null;
-	takhreej?: string | null;
+/** One text in a list of results */
+export interface Hit {
+	id: number;
+	no: number;
+	type: TextType;
+	/** Coloured, and shortened around the words searched for */
+	html: string;
+	volume: number;
+	book: number;
+	chapter: number;
+	page: number | null;
+	narrator?: { id: number; name: string };
 }
 
-export type Column = keyof ResultRow;
-
-/** app_browse_pages, app_browse_content and app_get_hadith_context */
-export interface TextRow extends ResultRow {
-	text_html: string | null;
-	takhreej_full: string | null;
-	chapter_id: number;
-	book_id: number;
-	volume_id: number;
-	volume_order: number;
-	book_order: number;
-	chapter_order: number;
-	hadith_order: number;
-	end_page?: number | null;
+export interface ChapterHit {
+	/** A whole book has no chapter */
+	chapter?: number;
+	book: number;
+	html: string;
 }
 
-/** app_get_single_hadith_details */
-export interface HadithDetails {
-	hadith_id: number;
-	hadith_number: string | null;
-	hadith_text: string | null;
-	hadith_text_html: string | null;
-	hadith_type: HadithType;
-	short_takhreej: string | null;
-	long_takhreej: string | null;
-	volume_id: number;
-	volume_name: string;
-	book_name: string;
-	chapter_name: string;
+export interface NarratorHit {
+	id: number;
+	html: string;
+	/** Other names that hold the words searched for */
+	aliases: string;
+	count: number;
 }
 
-export interface Rawi {
-	rawi_id: number;
-	rawi_name: string;
-	matched_alias?: string | null;
+export type SearchTab = 'all' | 'texts' | 'chapters' | 'narrators' | 'benefits';
+
+export interface SearchResults {
+	counts: Record<Exclude<SearchTab, 'all'>, number>;
+	texts: Hit[];
+	chapters: ChapterHit[];
+	narrators: NarratorHit[];
+	benefits: Hit[];
 }
 
-export interface VolumeChapter {
+export interface ListResults {
+	total: number;
+	rows: Hit[];
+}
+
+export interface NarratorName {
 	id: number;
 	name: string;
-	page: number | null;
+	count: number;
 }
 
-export interface VolumeBook {
+export interface NarratorResults {
 	id: number;
 	name: string;
-	page: number | null;
-	chapters: VolumeChapter[];
+	aliases: string[];
+	bio?: string;
+	death?: string;
+	musnad?: string;
+	source?: string;
+	total: number;
+	rows: Hit[];
 }
 
-/** Table of contents of a volume. Pages are null when its texts have no page numbers. */
-export interface VolumeIndex {
-	id: number;
-	firstPage: number | null;
-	lastPage: number | null;
-	books: VolumeBook[];
+export interface MusnadResults {
+	/** How many narrators have each number of hadiths */
+	bars: { hadiths: number; narrators: number }[];
+	/** The chosen number, or the smallest one when it is not there */
+	hadiths: number;
+	total: number;
+	narrators: (NarratorName & { rows: Hit[] })[];
+}
+
+/** One line of an exported file */
+export interface ExportRow {
+	narrator?: string;
+	no: number;
+	text: string;
+	volume: string;
+	book: string;
+	chapter: string;
+	page: number | null;
 }

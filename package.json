@@ -47,8 +47,8 @@
   "dependencies": {
     "@fontsource/amiri": "^6.0.0",
     "@fontsource/ibm-plex-sans-arabic": "^6.0.0",
+    "@fontsource/noto-naskh-arabic": "^6.0.0",
     "@supabase/supabase-js": "^2.121.0",
-    "bootstrap": "5.3.3",
     "xlsx": "0.18.5"
   }
 }

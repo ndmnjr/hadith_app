@@ -1,57 +1,40 @@
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '$app/env/private';
-import type { FilterTree, Filters, Rawi } from '#lib/types.ts';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 	auth: { persistSession: false, autoRefreshToken: false }
 });
 
-export async function rpc<T>(name: string, params: Record<string, unknown> = {}): Promise<T> {
-	const { data, error } = await supabase.rpc(name, params);
-	if (error) throw new Error(`${name}: ${error.message}`);
-	return data as T;
+/** The API returns at most this many rows at a time. */
+const PAGE = 1000;
+
+/** The part of a query builder that is used here. The rows are typed by whoever asks for them. */
+interface Query {
+	order(column: string): Query;
+	range(
+		from: number,
+		to: number
+	): PromiseLike<{ data: unknown[] | null; count: number | null; error: { message: string } | null }>;
 }
 
-export const getFilterTree = () => rpc<FilterTree>('app_get_filter_tree');
-
-export const searchRawis = (query: string) =>
-	rpc<Rawi[]>('app_search_rawis', { p_query: query, p_limit: 500 });
-
-/** Numbers of a repeated query parameter: ?volume=1&volume=2 */
-export function idsParam(url: URL, name: string): number[] {
-	return url.searchParams
-		.getAll(name)
-		.map(Number)
-		.filter((id) => Number.isSafeInteger(id) && id > 0);
-}
-
-export function readFilters(url: URL): Filters {
-	return {
-		volumes: idsParam(url, 'volume'),
-		books: idsParam(url, 'book'),
-		chapters: idsParam(url, 'chapter')
+/**
+ * All rows of a query, however many they are.
+ * `order` must single out every row, or a row could be repeated in the next page and another lost.
+ */
+export async function selectAll<Row>(build: () => unknown, order: string[]): Promise<Row[]> {
+	const page = async (from: number) => {
+		const query = order.reduce((q, column) => q.order(column), build() as Query);
+		const { data, count, error } = await query.range(from, from + PAGE - 1);
+		if (error) throw new Error(error.message);
+		return { rows: (data ?? []) as Row[], count: count ?? 0 };
 	};
+	const { rows, count } = await page(0);
+	const rest = await Promise.all(
+		Array.from({ length: Math.max(0, Math.ceil(count / PAGE) - 1) }, (_, i) => page((i + 1) * PAGE))
+	);
+	return rows.concat(...rest.map((next) => next.rows));
 }
 
-export function filterParams(filters: Filters) {
-	return {
-		p_volume_ids: filters.volumes,
-		p_book_ids: filters.books,
-		p_chapter_ids: filters.chapters
-	};
-}
-
-export interface Results<T> {
-	rows: T[] | null;
-	error: string | null;
-}
-
-/** Runs a search. A failure is shown in the page, which keeps the form as it was filled. */
-export async function runSearch<T>(search: () => Promise<T[]>): Promise<Results<T>> {
-	try {
-		return { rows: await search(), error: null };
-	} catch (cause) {
-		console.error(cause);
-		return { rows: null, error: 'تعذّر تحميل النتائج. حاول مرة أخرى.' };
-	}
-}
+/** `select` that also asks for the number of rows, which selectAll needs. */
+export const from = (table: string, columns: string) =>
+	supabase.from(table).select(columns, { count: 'exact' });

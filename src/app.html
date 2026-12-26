@@ -12,20 +12,18 @@
 			// The choices and their names are in src/lib/display.svelte.ts.
 			function applyDisplay(choices) {
 				const root = document.documentElement;
-				const { look = 'main', mode = 'auto', paper = 'white', size, leading, width } = choices;
+				const { look = 'main', mode = 'auto', paper = 'white', leading = 2.2, width = 720 } = choices;
+				const { size = matchMedia('(max-width: 760px)').matches ? 23 : 27 } = choices;
 				const dark =
 					mode === 'dark' ||
 					mode === 'dim' ||
 					(mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
 				root.dataset.look = look;
 				root.dataset.paper = dark ? 'dark' : paper;
-				root.dataset.bsTheme = dark ? 'dark' : 'light';
-				root.toggleAttribute('data-dim', mode === 'dim');
-				const set = (name, value) =>
-					value ? root.style.setProperty(name, value) : root.style.removeProperty(name);
-				set('--reading-size', size && size + 'px');
-				set('--reading-leading', leading);
-				set('--reading-width', width && width + 'px');
+				root.classList.toggle('dim', mode === 'dim');
+				root.style.setProperty('--fs', size + 'px');
+				root.style.setProperty('--lh', leading);
+				root.style.setProperty('--w', width + 'px');
 			}
 			try {
 				applyDisplay(JSON.parse(localStorage.getItem('display')) ?? {});
