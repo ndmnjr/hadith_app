@@ -1,10 +1,16 @@
+import { dev } from '$app/env';
 import { error } from '@sveltejs/kit';
 import type { Filters } from '../types.ts';
 
-/** The answers change only when the data does, so the CDN keeps them: ten minutes, then renews them quietly. */
+/**
+ * The answers change only when the data does, so the CDN keeps them: ten minutes, then renews them quietly.
+ * While the site is developed nothing is kept, so that a change is seen at once.
+ */
+const KEEP = dev ? 'no-store' : 'public, max-age=60, s-maxage=600, stale-while-revalidate=86400';
+
 export const cached = (data: unknown) =>
 	Response.json(data, {
-		headers: { 'cache-control': 'public, max-age=60, s-maxage=600, stale-while-revalidate=86400' }
+		headers: { 'cache-control': KEEP }
 	});
 
 export function found<T>(data: T | null): T {
