@@ -1,7 +1,14 @@
+import { version } from '$app/env';
 import type { PrintedPage, ReaderBook, WholeHadith } from './types.ts';
 
+/**
+ * The browser may keep an answer for a day. The version of the site in the address
+ * stops an updated site from reading what the one before it left there.
+ */
+const ofThisVersion = (url: string) => `${url}${url.includes('?') ? '&' : '?'}v=${version}`;
+
 export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
-	const response = await fetch(url, { signal });
+	const response = await fetch(ofThisVersion(url), { signal });
 	if (!response.ok) throw new Error(`${url}: ${response.status}`);
 	return response.json();
 }
