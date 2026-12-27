@@ -11,7 +11,8 @@ test("punctuation is not part of a word", () => {
   assert.deepEqual(texts("(<span class=\"muslim\">قَالَ: <b>سَلُونِي.</b></span>) -وَفِي"), ["قَالَ", "سَلُونِي", "وَفِي"]);
 });
 
-test("ﷺ and ﵁ are words, digits are not", () => {
+test("ﷺ and ﵁ and ﷿ are words, digits are not", () => {
+  assert.deepEqual(texts("بِكِتَابِ اللَّهِ ﷿: ﴿"), ["بِكِتَابِ", "اللَّهِ", "﷿"]);
   assert.deepEqual(texts("النَّبِيُّ ﷺ (٣) عُمَرَ ﵁:"), ["النَّبِيُّ", "ﷺ", "عُمَرَ", "﵁"]);
 });
 

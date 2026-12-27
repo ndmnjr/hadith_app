@@ -33,7 +33,9 @@ const SAME_LETTER: Record<string, string> = {
 	ة: 'ه',
 	ؤ: 'و',
 	ئ: 'ي',
-	ک: 'ك'
+	ک: 'ك',
+	// One sign in volume 2, two words in volume 1: a search for either finds both.
+	'﷿': 'عز وجل'
 };
 const MARK = /[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/;
 const LETTER = /[\u0621-\u064Aﷺ﵁﵂﵃﵄]/;
@@ -52,8 +54,10 @@ export function searchable(text: string): Searchable {
 		if (MARK.test(text[i])) continue;
 		const letter = SAME_LETTER[text[i]] ?? (LETTER.test(text[i]) ? text[i] : ' ');
 		if (letter === ' ' && (!bare || bare.endsWith(' '))) continue;
-		bare += letter;
-		at.push(i);
+		for (const char of letter) {
+			bare += char;
+			at.push(i);
+		}
 	}
 	return { bare, at };
 }
