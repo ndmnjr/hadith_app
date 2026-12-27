@@ -53,9 +53,10 @@ export async function openPlace(target: Target) {
 	if (!ui.wide.current) ui.closeAll();
 	else ui.popup = ui.panel = null;
 	ui.full = null;
-	const [name, value] = Object.entries(target).find(([key]) => key !== 'view') ?? [];
-	const view = target.view ? `&view=${target.view}` : '';
-	const href = `/read?${name}=${value}${view}`;
+	const { volume, view, ...place } = target;
+	const [name, value] = Object.entries(place)[0] ?? [];
+	const inVolume = volume && volume > 1 ? `volume=${volume}&` : '';
+	const href = `/read?${inVolume}${name}=${value}${view ? `&view=${view}` : ''}`;
 	// The address of an open page may already be the one asked for.
 	if (location.pathname + location.search === href) await reader.open(target);
 	else await goto(href, { reset: false });

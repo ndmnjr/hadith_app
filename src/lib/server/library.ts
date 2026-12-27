@@ -63,7 +63,8 @@ export interface Library {
 	texts: Map<number, Text>;
 	narrators: Map<number, Narrator>;
 	/**
-	 * Number of a word in its volume, counted in reading order: names of books and chapters, then texts.
+	 * Number of a word, counted in reading order: names of books and chapters, then texts.
+	 * It runs on from one volume to the next, so that no two words of the site share a number.
 	 * The ids of the words table are not in order, because some words were added later.
 	 */
 	wordNumber(type: 'book' | 'chapter' | 'hadith', id: number, position: number): number;
@@ -182,12 +183,11 @@ async function load(): Promise<Library> {
 	// From here on everything follows the order of the printed books.
 	const texts = new Map<number, Text>();
 	const firstWord = new Map<string, number>();
-	const next = new Map<number, number>();
+	let next = 1;
 	for (const book of books.values()) {
 		const count = (type: string, id: number, html: string) => {
-			const first = next.get(book.volume) ?? 1;
-			firstWord.set(`${type} ${id}`, first);
-			next.set(book.volume, first + wordsOf(html).length);
+			firstWord.set(`${type} ${id}`, next);
+			next += wordsOf(html).length;
 		};
 		// Only a volume with page numbers has its words in the words table.
 		const counted = book.chapters.some((chapter) => chapter.texts.some((text) => text.from));

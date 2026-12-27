@@ -80,16 +80,17 @@ class RepeatPanel {
 
 	/** Opens a page so that a word on it can be tapped. False when the page has no audio. */
 	async find(page: number): Promise<boolean> {
-		const book = [...contents.books.values()].find(
-			({ id, from, to }) => player.recorded.includes(id) && from! <= page && to! >= page
-		);
+		const { volume } = reader;
+		const book = contents
+			.booksOf(volume)
+			.find(({ id, from, to }) => player.recorded.includes(id) && from! <= page && to! >= page);
 		if (!book) return false;
 		this.picking = this.asking;
 		this.asking = null;
 		player.endRepeat();
 		player.stop();
 		ui.closeAll();
-		await reader.open({ page });
+		await reader.open({ page, volume });
 		this.#markEdges(this.picking === 'first' ? this.choice.last : this.choice.first);
 		return true;
 	}

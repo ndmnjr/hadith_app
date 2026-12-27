@@ -19,6 +19,8 @@ export interface Target {
 	/** Row of the hadith table */
 	text?: number;
 	page?: number;
+	/** Volume of the page. Without it, the first volume that has this page */
+	volume?: number;
 	/** For this time only: what the reader chose stays on the device */
 	view?: View;
 }
@@ -235,8 +237,17 @@ class Reader {
 		}
 		if (target.book && contents.books.has(target.book)) return { ...target, book: target.book };
 		const paged = [...contents.books.values()];
-		const { page } = target;
-		const book = page && paged.find(({ from, to }) => from && to && from <= page && to >= page);
+		const { page, volume } = target;
+		const book =
+			page &&
+			paged.find(
+				(book) =>
+					(!volume || book.volume === volume) &&
+					book.from &&
+					book.to &&
+					book.from <= page &&
+					book.to >= page
+			);
 		return book ? { ...target, book: book.id } : { book: paged[0].id };
 	}
 	#wordOf(index: BookIndex, { text, chapter, page }: Target, first: number) {
@@ -374,7 +385,9 @@ class Reader {
 	#remember() {
 		if (!this.book || !ui.reading) return;
 		const { chapter, page } = this;
-		const href = this.whole ? `/read?chapter=${chapter}` : `/read?page=${page}`;
+		// Every volume has a page 5: only the first is named by its page alone.
+		const volume = this.volume > 1 ? `volume=${this.volume}&` : '';
+		const href = this.whole ? `/read?chapter=${chapter}` : `/read?${volume}page=${page}`;
 		this.last = { book: this.book.id, chapter, page: this.paged ? page : null, href };
 		save('last', this.last);
 		// The address opens the same place, and turning pages adds nothing to the history.
