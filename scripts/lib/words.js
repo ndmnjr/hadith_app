@@ -6,7 +6,7 @@ const PAGE_MARK = /\bdata-p="(\d+)"/;
 // Whatever separates words: spaces and punctuation. Zero-width characters are not separators.
 const WORD = /[^\s()[\]{}﴿﴾«»"'.،,؛;:؟?!=*•\-–—…]+/g;
 // An Arabic letter, or a one-character phrase such as ﷺ and ﵁.
-const READABLE = /[\u0621-\u064a\u0671-\u06d3\ufd40-\ufd4f\ufdf0-\ufdfd]/;
+const READABLE = /[\u0621-\u064a\u0671-\u06d3\ufd40-\ufd4f\ufdf0-\ufdfd\ufdff]/;
 
 function decodeEntities(text) {
   return text

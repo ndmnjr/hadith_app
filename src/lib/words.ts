@@ -4,7 +4,7 @@ import { decodeHtml, escapeHtml } from './arabic.ts';
 // the nth word here is the row with position n there.
 const BREAKING_TAG = /^<\/?(p|div|br|li|ul|ol|h[1-6]|tr|td)\b/i;
 const WORD = /[^\s()[\]{}﴿﴾«»"'.،,؛;:؟?!=*•\-–—…]+/g;
-const READABLE = /[\u0621-\u064a\u0671-\u06d3\ufd40-\ufd4f\ufdf0-\ufdfd]/;
+const READABLE = /[\u0621-\u064a\u0671-\u06d3\ufd40-\ufd4f\ufdf0-\ufdfd\ufdff]/;
 
 interface Piece {
 	/** A tag as it is, or text without entities */
