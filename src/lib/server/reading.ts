@@ -10,7 +10,7 @@ import type {
 } from '../types.ts';
 import { wordsOf } from '../words.ts';
 import { from, selectAll, supabase } from './db.ts';
-import { getLibrary, type Library, type Text } from './library.ts';
+import { getLibrary, type Book, type Library, type Text } from './library.ts';
 
 interface WordRow {
 	type: 'book' | 'chapter' | 'hadith';
@@ -44,10 +44,8 @@ export async function getReaderBook(id: number): Promise<ReaderBook | null> {
 	const texts = book.chapters.flatMap((chapter) => chapter.texts);
 	const first = library.wordNumber('book', id, 1);
 	const [timings, meanings] = first
-		? await Promise.all([getTimings(library, id), getMeanings(library)])
+		? await Promise.all([getTimings(library, id), getMeanings(library, book)])
 		: [[], []];
-	const last = texts.at(-1);
-	const end = last ? library.wordNumber('hadith', last.id, 1) + wordsOf(last.html).length : first;
 	return {
 		id,
 		volume: book.volume,
@@ -59,7 +57,7 @@ export async function getReaderBook(id: number): Promise<ReaderBook | null> {
 			first: library.wordNumber('chapter', chapter.id, 1)
 		})),
 		texts: withQuotes(texts.map((text) => readerText(library, text))),
-		meanings: meanings.filter((meaning) => meaning.from >= first && meaning.from < end),
+		meanings,
 		timings
 	};
 }
@@ -118,13 +116,21 @@ async function getTimings(library: Library, book: number): Promise<Timing[]> {
 		.sort((a, b) => order.get(a[1])! - order.get(b[1])! || a[2] - b[2]);
 }
 
-async function getMeanings(library: Library): Promise<Meaning[]> {
+/** Meanings in the names and texts of one book. A meaning never runs from one text into another. */
+async function getMeanings(library: Library, book: Book): Promise<Meaning[]> {
+	const chapters = book.chapters.map((chapter) => chapter.id);
+	const texts = book.chapters.flatMap((chapter) => chapter.texts.map((text) => text.id));
+	const inBook = [
+		`book_id.eq.${book.id}`,
+		`chapter_id.in.(${chapters})`,
+		`hadith_id.in.(${texts})`
+	].join();
 	const rows = await selectAll<{ text: string; from: WordRow; to: WordRow }>(
 		() =>
 			from(
 				'word_meanings',
-				`id, text, from:words!word_meanings_from_word_id_fkey(${WORD}), to:words!word_meanings_to_word_id_fkey(${WORD})`
-			),
+				`id, text, from:words!word_meanings_from_word_id_fkey!inner(${WORD}), to:words!word_meanings_to_word_id_fkey(${WORD})`
+			).or(inBook, { referencedTable: 'from' }),
 		['id']
 	);
 	const number = (word: WordRow) =>
