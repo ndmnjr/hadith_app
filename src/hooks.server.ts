@@ -9,7 +9,7 @@ function newAddress({ pathname, search, searchParams }: URL): string | undefined
 	}
 	if (path === '/browse') {
 		const page = searchParams.get('page');
-		return searchParams.get('volume') === '1' ? `/read?page=${page ?? 5}` : '/';
+		return searchParams.get('volume') === '1' ? `/read?volume=1&page=${page ?? 5}` : '/';
 	}
 	if (path === '/index') return '/';
 	return path === pathname ? undefined : path + search;
