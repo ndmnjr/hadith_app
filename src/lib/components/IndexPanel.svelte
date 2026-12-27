@@ -90,7 +90,7 @@
 				<details open>
 					<summary>{pageBook.name}</summary>
 					<div>
-						<button onclick={() => openPlace({ page: pageNumber, view: reader.pageView })}
+						<button onclick={() => openPlace({ page: pageNumber, volume, view: reader.pageView })}
 							>افتح صفحة {ar(pageNumber)}</button
 						>
 					</div>

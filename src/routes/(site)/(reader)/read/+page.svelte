@@ -11,6 +11,7 @@
 			chapter: number('chapter'),
 			text: number('text'),
 			page: number('page'),
+			volume: number('volume'),
 			view: (searchParams.get('view') as View | null) ?? undefined
 		};
 	};
