@@ -2,8 +2,10 @@
 	import { untrack } from 'svelte';
 	import { ar } from '#lib/arabic.ts';
 	import { reader, type View } from '#lib/reader/reader.svelte.ts';
+	import { hasShortSources } from '#lib/reader/text-html.ts';
 	import { turning } from '#lib/reader/turning.svelte.ts';
 	import { ui } from '#lib/ui.svelte.ts';
+	import LongTakhreej from './LongTakhreej.svelte';
 	import PrintedPage from './PrintedPage.svelte';
 	import ViewModes from './ViewModes.svelte';
 
@@ -22,13 +24,16 @@
 		untrack(() => reader.draw());
 	});
 	$effect(() => {
-		void reader.notesApart;
+		void [reader.notesApart, reader.longTakhreej];
 		untrack(() => {
 			reader.placeNotes();
 			reader.show();
 		});
 	});
 
+	const canShorten = $derived(
+		reader.view !== 'print' && hasShortSources(reader.book?.texts ?? [])
+	);
 	const pageName = $derived(reader.whole || !reader.page ? '' : `صفحة ${ar(reader.page)}`);
 
 	// A sideways swipe turns the page.
@@ -65,6 +70,7 @@
 			{/each}
 		</div>
 		<ViewModes />
+		{#if canShorten}<LongTakhreej />{/if}
 		<span id="pageTop">{pageName}</span>
 	</div>
 	<div class="leafy">

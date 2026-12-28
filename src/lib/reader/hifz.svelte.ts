@@ -13,7 +13,7 @@ interface Unit {
 	first: boolean;
 }
 
-const NOT_TEXT = '.ear, .fw, .no, .ref, sup';
+const NOT_TEXT = '.ear, .fw, .no, .ref, .tk, sup';
 const LETTER = /[\u0621-\u064A\uFD40-\uFDFF]/;
 
 /** «وضع الحفظ»: words are hidden without moving, and come back one by one. */
@@ -104,7 +104,7 @@ class Hifz {
 			let first = true;
 			for (const word of [...print.elements.keys()].sort((a, b) => a - b)) {
 				const inText = text.of(word)[0];
-				if (index.item(word)?.type !== 'text' || inText?.closest('.muslim')) continue;
+				if (index.item(word)?.type !== 'text' || inText?.closest('.muslim, .hn')) continue;
 				const starts = first || index.item(word)!.first === word;
 				for (const element of print.of(word)) units.push({ element, first: starts });
 				first = /^\s*[.،؛:؟!]/.test(inText?.nextSibling?.textContent ?? '');

@@ -15,6 +15,8 @@ export interface Choices {
 	benefits?: 'side' | 'under';
 	/** Footnotes at the bottom of the digital page, or inside the text */
 	notes?: 'apart' | 'inline';
+	/** Sources: only the first one of each text from the footnotes, or all of every text */
+	takhreej?: 'short' | 'long';
 	/** Whether explained words are underlined */
 	underline?: boolean;
 }
@@ -33,6 +35,7 @@ class Display {
 		width: 720,
 		benefits: matchMedia('(min-width: 1100px)').matches ? 'side' : 'under',
 		notes: 'apart',
+		takhreej: 'short',
 		underline: true,
 		...this.choices
 	}));

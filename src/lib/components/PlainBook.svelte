@@ -1,22 +1,30 @@
 <script lang="ts">
 	import { ar, escapeHtml } from '#lib/arabic.ts';
-	import { benefitsHtml, buttonsHtml, numberHtml } from '#lib/reader/text-html.ts';
+	import { display } from '#lib/display.svelte.ts';
+	import {
+		benefitsHtml,
+		buttonsHtml,
+		hasShortSources,
+		isNote,
+		numberHtml,
+		sourcesOf
+	} from '#lib/reader/text-html.ts';
 	import { turning } from '#lib/reader/turning.svelte.ts';
 	import type { ReaderBook, ReaderText } from '#lib/types.ts';
 	import { volumeName } from '#lib/volumes.ts';
+	import LongTakhreej from './LongTakhreej.svelte';
 	import ViewModes from './ViewModes.svelte';
 
 	/** A volume that has no page numbers or audio yet: the whole book, with footnotes after each chapter */
 	let { book }: { book: ReaderBook } = $props();
 
-	let long = $state(false);
-	const hasLong = $derived(book.texts.some((text) => text.longTakhreej));
-
 	interface Note {
 		no: number;
 		lines: string[];
 	}
-	/** Texts from the footnotes, and long references, become notes of the text before them. */
+	const long = $derived(display.all.takhreej === 'long');
+
+	/** The sources of a text, and the texts from the footnotes after it, become its note. */
 	function withNotes(texts: ReaderText[]) {
 		const rows: { text: ReaderText; note?: Note }[] = [];
 		const notes: Note[] = [];
@@ -25,14 +33,14 @@
 			if (!row.note) notes.push((row.note = { no: notes.length + 1, lines: [] }));
 			row.note.lines.push(line);
 		};
-		const small = (words?: string) => (words ? ` <small>${escapeHtml(words)}</small>` : '');
+		const small = (text: ReaderText) => ` <small>${escapeHtml(sourcesOf(text, long))}</small>`;
 		for (const text of texts) {
-			if (text.type.startsWith('h_') && rows.length) {
-				add(text.html + small(long ? text.longTakhreej : text.takhreej));
+			if (isNote(text.type) && rows.length) {
+				add(`<span class="hn">${text.html}</span>${small(text)}`);
 				continue;
 			}
 			rows.push({ text });
-			if (long && text.longTakhreej) add(small(text.longTakhreej));
+			if (sourcesOf(text, long)) add(small(text));
 		}
 		return { rows, notes };
 	}
@@ -48,11 +56,7 @@
 	<div class="view">
 		<span>{volumeName(book.volume)}</span>
 		<ViewModes />
-		{#if hasLong}
-			<label class="sw"
-				>التخريج المطوّل<input type="checkbox" role="switch" bind:checked={long} /></label
-			>
-		{/if}
+		{#if hasShortSources(book.texts)}<LongTakhreej />{/if}
 	</div>
 	<div class="leafy">
 		<h1>{book.name}</h1>

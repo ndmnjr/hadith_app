@@ -4,7 +4,8 @@
 	import { getHadith } from '#lib/api.ts';
 	import { ar } from '#lib/arabic.ts';
 	import { modal } from '#lib/modal.ts';
-	import { drawFullText, hasLongTakhreej, hasNotes } from '#lib/reader/full-text.ts';
+	import { drawFullText, hasNotes } from '#lib/reader/full-text.ts';
+	import { hasShortSources } from '#lib/reader/text-html.ts';
 	import { read, save } from '#lib/storage.ts';
 	import { toast } from '#lib/toast.svelte.ts';
 	import { contents } from '#lib/tree.svelte.ts';
@@ -97,17 +98,15 @@
 				></div>
 			</div>
 			<footer>
-				{#if hasNotes(texts) || hasLongTakhreej(texts)}
+				{#if hasNotes(texts)}
 					<div id="fullO">
-						{#if hasNotes(texts)}
-							{@render choice(
-								'الحاشية',
-								['حاشية مدمجة', 'حاشية مستقلة'],
-								options.notesApart,
-								(notesApart) => set({ notesApart })
-							)}
-						{/if}
-						{#if hasLongTakhreej(texts)}
+						{@render choice(
+							'الحاشية',
+							['حاشية مدمجة', 'حاشية مستقلة'],
+							options.notesApart,
+							(notesApart) => set({ notesApart })
+						)}
+						{#if hasShortSources(texts)}
 							{@render choice(
 								'التخريج',
 								['تخريج مختصر', 'تخريج مطوّل'],

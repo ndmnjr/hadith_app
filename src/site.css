@@ -996,6 +996,55 @@ span.ear {
 	padding: 6px 1px;
 	white-space: nowrap;
 }
+/* Sources: always smaller than the text, and they grow and shrink with it */
+.tk,
+.fnote small {
+	font-size: max(12px, calc(var(--fs) * 0.64));
+}
+.tk {
+	color: var(--brand);
+}
+.text:has(.tk) {
+	line-height: calc(var(--lh) * 0.68);
+}
+.text .said {
+	line-height: var(--lh);
+}
+.text .tk::before {
+	content: "[";
+}
+.text .tk::after {
+	content: "]";
+}
+.notes .tk {
+	color: inherit;
+}
+.notes p:has(.tk, small) {
+	line-height: 1.55;
+}
+.notes :is(.said, .hn) {
+	line-height: 2;
+}
+.notes .hn:has(.tk) {
+	line-height: inherit;
+}
+.notes .hn {
+	color: var(--bukhari);
+}
+.notes .hn .tk {
+	color: var(--ink);
+}
+/* A text from the footnotes inside the text: as wide as the hadith it follows, in the red of the print */
+.hx .text {
+	color: var(--bukhari);
+}
+:is(.hn, .hx) .bukhari {
+	color: inherit;
+}
+.view .sw {
+	border: 0;
+	gap: 12px;
+}
 .sep .op {
 	display: none;
 }
@@ -1025,7 +1074,7 @@ span.ear {
 	color: var(--ref);
 	padding: 0 0 0 6px;
 }
-.notes p.hit {
+.notes > .hit {
 	background: var(--range);
 }
 
@@ -4061,19 +4110,6 @@ body[data-route="home"] .acts [data-open="marks"] {
 .seg [aria-pressed="true"] {
 	background: var(--brand);
 	color: var(--on);
-}
-#fullB .tk {
-	color: var(--brand);
-	font-size: 0.72em;
-}
-#fullB .text .tk::before {
-	content: "[";
-}
-#fullB .text .tk::after {
-	content: "]";
-}
-#fullB .hn .bukhari {
-	color: inherit;
 }
 #fullB .notes .me {
 	margin: 0;
