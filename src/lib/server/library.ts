@@ -9,6 +9,10 @@ import { from, selectAll } from './db.ts';
 const FINISHED = [1, 2];
 const KEEP_FOR = 10 * 60 * 1000;
 
+/** Rows of the open volumes only: the database does not send the rest. */
+const fromOpen = (table: string, columns: string, volume: string) =>
+	SHOW_UNFINISHED ? from(table, columns) : from(table, columns).in(volume, FINISHED);
+
 export interface Text {
 	id: number;
 	chapter: number;
@@ -121,21 +125,35 @@ interface HadithRow {
 async function load(): Promise<Library> {
 	const [bookRows, chapterRows, hadithRows, benefitRows, narratorRows, links, intro, reciters, recs] =
 		await Promise.all([
-			selectAll<BookRow>(() => from('books', 'id, volume_id, name, name_tashkeel, order_index'), ['id']),
+			selectAll<BookRow>(
+				() => fromOpen('books', 'id, volume_id, name, name_tashkeel, order_index', 'volume_id'),
+				['id']
+			),
 			selectAll<ChapterRow>(
-				() => from('chapters', 'id, book_id, name, name_tashkeel, order_index'),
+				() =>
+					fromOpen(
+						'chapters',
+						'id, book_id, name, name_tashkeel, order_index, books!inner()',
+						'books.volume_id'
+					),
 				['id']
 			),
 			selectAll<HadithRow>(
 				() =>
-					from(
+					fromOpen(
 						'hadith',
-						'id, chapter_id, hadith_number_int, hadith_number, type, text_html, text, start_page, end_page, takhreej, takhreej_full, taraf, order_index'
+						'id, chapter_id, hadith_number_int, hadith_number, type, text_html, text, start_page, end_page, takhreej, takhreej_full, taraf, order_index, chapters!inner(books!inner())',
+						'chapters.books.volume_id'
 					),
 				['id']
 			),
 			selectAll<{ hadith_id: number; quote: string | null; text: string }>(
-				() => from('hadith_fawaid', 'hadith_id, quote, text, order_index, id'),
+				() =>
+					fromOpen(
+						'hadith_fawaid',
+						'hadith_id, quote, text, order_index, id, hadith!inner(chapters!inner(books!inner()))',
+						'hadith.chapters.books.volume_id'
+					),
 				['hadith_id', 'order_index', 'id']
 			),
 			getNarrators(),
