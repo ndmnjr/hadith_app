@@ -13,7 +13,7 @@ import type {
 	SearchTab
 } from '../types.ts';
 import { volumeName } from '../volumes.ts';
-import { getLibrary, type Library, type Narrator, type Text } from './library.ts';
+import { getLibrary, type Chapter, type Library, type Named, type Narrator, type Text } from './library.ts';
 
 export const PAGE_SIZE = 20;
 /** How many of each kind are shown together, before one kind is chosen */
@@ -76,6 +76,35 @@ function snippet(text: Coloured, query = '', length = 230): string {
 		coloured(text, to, end),
 		end < plain.length ? '…' : ''
 	].join('');
+}
+
+/** Whether a chapter holds the query, or each word of it is in its name or in the heading above it */
+function chapterHas({ search, parent }: Chapter, query: string): boolean {
+	if (search.bare.includes(query)) return true;
+	if (!parent) return false;
+	return query
+		.split(' ')
+		.every((word) => search.bare.includes(word) || parent.search.bare.includes(word));
+}
+
+/** A name with the query marked in it, or each of its words when they are apart */
+function markedName({ name, search }: Named, query: string): string {
+	const text: Coloured = { plain: name, colours: [], search };
+	if (search.bare.includes(query)) return snippet(text, query);
+	const marked = new Set<number>();
+	for (const word of query.split(' ')) {
+		for (let i = search.bare.indexOf(word); i >= 0; i = search.bare.indexOf(word, i + 1)) {
+			const end = search.at[i + word.length] ?? name.length;
+			for (let at = search.at[i]; at < end; at += 1) marked.add(at);
+		}
+	}
+	let html = '';
+	let open = false;
+	for (let i = 0; i < name.length; i += 1) {
+		if (marked.has(i) !== open) html += (open = !open) ? '<mark>' : '</mark>';
+		html += escapeHtml(name[i]);
+	}
+	return html + (open ? '</mark>' : '');
 }
 
 const openings = new WeakMap<Text, string>();
@@ -161,7 +190,8 @@ function find(library: Library, query: string, filters: Filters) {
 				.flatMap((book) => book.chapters)
 				.filter(
 					(chapter) =>
-						(!filters.chapters.length || filters.chapters.includes(chapter.id)) && has(chapter)
+						(!filters.chapters.length || filters.chapters.includes(chapter.id)) &&
+						chapterHas(chapter, query)
 				)
 		],
 		narrators: [...library.narrators.values()]
@@ -199,8 +229,13 @@ export async function search(
 		},
 		texts: part('texts', found.texts).map((text) => hit(text, bare)),
 		chapters: part('chapters', found.chapters).map((row): ChapterHit => {
-			const html = snippet({ plain: row.name, colours: [], search: row.search }, bare);
-			return 'volume' in row ? { book: row.id, html } : { book: row.book, chapter: row.id, html };
+			if ('volume' in row) return { book: row.id, html: markedName(row, bare) };
+			return {
+				book: row.book,
+				chapter: row.id,
+				heading: row.parent && markedName(row.parent, bare),
+				html: markedName(row, bare)
+			};
 		}),
 		narrators: part('narrators', found.narrators).map(({ narrator, count }): NarratorHit => {
 			const mark = (name: string) => snippet(uncoloured(name), bare);
@@ -323,13 +358,17 @@ export type ExportRequest =
 
 export async function exportRows(request: ExportRequest, filters: Filters): Promise<ExportRow[]> {
 	const library = await getLibrary();
+	const chapterOf = (text: Text) => {
+		const { name, parent } = library.chapters.get(text.chapter)!;
+		return parent ? `${parent.name}، ${name}` : name;
+	};
 	const row = (text: Text, narrator?: string): ExportRow => ({
 		narrator,
 		no: text.no,
 		text: text.plain,
 		volume: volumeName(text.volume),
 		book: library.books.get(text.book)!.name,
-		chapter: library.chapters.get(text.chapter)!.name,
+		chapter: chapterOf(text),
 		page: text.from
 	});
 	switch (request.kind) {

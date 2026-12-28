@@ -46,11 +46,14 @@ export class BookAudio {
 		let i = 0;
 		let chapter = 0;
 		let name = read[0];
+		let previous = '';
 		for (const item of index.items) {
 			const [from, to] = index.range(item.type, item.id);
 			const start = i;
 			while (i < read.length && read[i] <= to) i += 1;
-			if (item.type === 'chapter' && chapter) name = read[start];
+			// The first chapter under a collective heading starts from the heading.
+			if (item.type === 'chapter' && chapter && previous !== 'chapter') name = read[start];
+			previous = item.type;
 			if (item.type !== 'text') continue;
 			if (i === start) {
 				this.silent.push([from, to]);

@@ -5,15 +5,25 @@
 	import { contents } from '#lib/tree.svelte.ts';
 	import { ui } from '#lib/ui.svelte.ts';
 	import { volumeIds } from '#lib/volumes.ts';
-	import { levelsOf, matches, type Level, type Tool } from './tool.svelte.ts';
+	import { idsOf, levelsOf, matches, type Level, type Tool } from './tool.svelte.ts';
 
 	let { tool }: { tool: Tool<T> } = $props();
 
 	const narrow = new MediaQuery('max-width: 900px');
 	const levels = $derived(levelsOf(tool.shown));
+	/** Kept here, so that a choice does not close the list it was made in */
+	const opened = $state<Record<Level, boolean>>({ volumes: false, books: true, chapters: false });
 	const queries = $state<Record<Level, string>>({ volumes: '', books: '', chapters: '' });
-	const visible = ({ level, options }: (typeof levels)[number]) =>
-		new Set(options.filter(({ name }) => matches(name, queries[level])).map(({ id }) => id));
+	/** A heading shows with any of its chapters, and all of them show with it. */
+	const visible = ({ level, options }: (typeof levels)[number]) => {
+		const found = new Set(
+			options.filter(({ name }) => matches(name, queries[level])).map(({ id }) => id)
+		);
+		return options.filter(
+			({ id, parent, under }) =>
+				found.has(id) || (parent && found.has(parent)) || under?.some((one) => found.has(one))
+		);
+	};
 
 	onDestroy(() => tool.close());
 	$effect(() => {
@@ -45,8 +55,9 @@
 			{#each levels as group (group.level)}
 				{const { level, title, options } = $derived(group)}
 				{const chosen = $derived(tool.shown[level])}
-				{const shown = $derived(visible(group))}
-				<details open={level === 'books'}>
+				{const visibleOptions = $derived(visible(group))}
+				{const shown = $derived(new Set(visibleOptions.map(({ id }) => id)))}
+				<details bind:open={opened[level]}>
 					<summary>{title}{chosen.length ? ` (${ar(chosen.length)})` : ''}</summary>
 					{#if options.length > 8}
 						<input
@@ -57,20 +68,24 @@
 						/>
 					{/if}
 					<div class="sa">
-						<button type="button" onclick={() => tool.mark(level, [...shown], true)}
+						<button type="button" onclick={() => tool.mark(level, idsOf(visibleOptions), true)}
 							>تحديد الكل</button
 						>
-						<button type="button" onclick={() => tool.mark(level, [...shown], false)}
+						<button type="button" onclick={() => tool.mark(level, idsOf(visibleOptions), false)}
 							>إلغاء الكل</button
 						>
 					</div>
 					<div class="ls">
-						{#each options as { id, name } (id)}
-							<label hidden={!shown.has(id)}
+						{#each options as { id, name, under, parent } (id)}
+							{const ids = $derived(under ?? [id])}
+							{const some = $derived(ids.some((one) => chosen.includes(one)))}
+							{const all = $derived(some && ids.every((one) => chosen.includes(one)))}
+							<label hidden={!shown.has(id)} class={{ group: under, under: parent }}
 								><input
 									type="checkbox"
-									checked={chosen.includes(id)}
-									onchange={(event) => tool.mark(level, [id], event.currentTarget.checked)}
+									checked={all}
+									indeterminate={some && !all}
+									onchange={(event) => tool.mark(level, ids, event.currentTarget.checked)}
 								/><span>{name}</span></label
 							>
 						{/each}

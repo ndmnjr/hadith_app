@@ -5,6 +5,7 @@
 	import { reader } from '#lib/reader/reader.svelte.ts';
 	import { turning } from '#lib/reader/turning.svelte.ts';
 	import { contents } from '#lib/tree.svelte.ts';
+	import type { TreeChapter } from '#lib/types.ts';
 	import { ui } from '#lib/ui.svelte.ts';
 	import { volumeName } from '#lib/volumes.ts';
 	import CloseButton from './CloseButton.svelte';
@@ -18,18 +19,28 @@
 	const openBook = $derived(all.find((book) => book.id === reader.book?.id) ?? all[0]);
 	const pageNumber = $derived(query.trim() ? toNumber(query) : NaN);
 	const name = $derived(bareText(query));
+	const has = (chapter: TreeChapter) => bareText(chapter.name).includes(name);
 	const books = $derived(
 		all
 			.map((book) => ({
 				...book,
-				chapters: book.chapters.filter((chapter) => bareText(chapter.name).includes(name))
+				chapters: book.chapters
+					.filter((chapter) => !chapter.parent)
+					.map((chapter) => {
+						const under = contents.headings.get(chapter.id) ?? [];
+						return { ...chapter, under: has(chapter) ? under : under.filter(has) };
+					})
+					.filter((chapter) => chapter.under.length || has(chapter))
 			}))
 			.filter((book) => book.chapters.length)
 	);
 	const pageBook = $derived(
 		all.find((book) => book.from && book.from <= pageNumber && book.to! >= pageNumber)
 	);
-	const current = $derived(ui.reading ? reader.chapter : 0);
+	/** At a collective heading it is the first chapter under it */
+	const current = $derived(
+		ui.reading ? (contents.headings.get(reader.chapter)?.[0].id ?? reader.chapter) : 0
+	);
 
 	// A new page of the site starts with the whole index.
 	$effect(() => {
@@ -109,13 +120,21 @@
 					>
 					<div>
 						{#each book.chapters as chapter (chapter.id)}
-							<button
-								aria-current={chapter.id === current}
-								onclick={() => openChapter(chapter.id)}
-								><span>{chapter.name}</span>{#if chapter.from}<i
-										aria-label="صفحة {ar(chapter.from)}">{ar(chapter.from)}</i
-									>{/if}</button
-							>
+							{#if chapter.under.length}
+								<details
+									class="group"
+									open={!!name || chapter.under.some(({ id }) => id === current)}
+								>
+									<summary
+										>{chapter.name}{#if chapter.from}<span aria-label="صفحة {ar(chapter.from)}"
+												>{ar(chapter.from)}</span
+											>{/if}</summary
+									>
+									<div>{#each chapter.under as one (one.id)}{@render row(one)}{/each}</div>
+								</details>
+							{:else}
+								{@render row(chapter)}
+							{/if}
 						{/each}
 					</div>
 				</details>
@@ -125,3 +144,9 @@
 		{/if}
 	</div>
 </aside>
+
+{#snippet row({ id, name, from }: TreeChapter)}
+	<button aria-current={id === current} onclick={() => openChapter(id)}
+		><span>{name}</span>{#if from}<i aria-label="صفحة {ar(from)}">{ar(from)}</i>{/if}</button
+	>
+{/snippet}

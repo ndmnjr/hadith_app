@@ -7,6 +7,7 @@ interface Item {
 	chapter: number;
 	html: string;
 	first: number;
+	isHeading?: boolean;
 	text?: ReaderText;
 }
 
@@ -22,8 +23,8 @@ export class BookIndex {
 		this.book = book;
 		const chapter = book.chapters[0]?.id ?? 0;
 		this.items.push({ type: 'book', id: book.id, chapter, html: book.name, first: book.first });
-		for (const { id, name, first } of book.chapters) {
-			this.items.push({ type: 'chapter', id, chapter: id, html: name, first });
+		for (const { id, name, first, isHeading } of book.chapters) {
+			this.items.push({ type: 'chapter', id, chapter: id, html: name, first, isHeading });
 			for (const text of book.texts.filter((row) => row.chapter === id)) {
 				const { html, first } = text;
 				this.items.push({ type: 'text', id: text.id, chapter: id, html, first, text });

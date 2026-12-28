@@ -24,7 +24,8 @@
 		{/if}{@html hit.html}
 	</p>
 	<p class="wh">
-		{volumeName(hit.volume)}<i>{contents.bookName(hit.book)}</i><i
+		{volumeName(hit.volume)}<i>{contents.bookName(hit.book)}</i
+		>{#if contents.headingName(hit.chapter)}<i>{contents.headingName(hit.chapter)}</i>{/if}<i
 			>{contents.chapterName(hit.chapter)}</i
 		>{#if hit.page}{' '}<i>ص {ar(hit.page)}</i>{/if}
 	</p>
