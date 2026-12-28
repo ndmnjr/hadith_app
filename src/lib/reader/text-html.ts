@@ -8,9 +8,9 @@ import type { Benefit, ReaderText, TextType } from '../types.ts';
 /** Whether a text comes from the footnotes of the book */
 export const isNote = (type: TextType) => type.startsWith('h_');
 
-/** The sources of a text. Those of a text from the footnotes are cut to the first one, unless `full`. */
+/** All the sources of a text or, when short, the first one of a text from the footnotes and none of others */
 export const sourcesOf = ({ type, takhreej, longTakhreej }: ReaderText, full: boolean) =>
-	(isNote(type) && !full ? takhreej || longTakhreej : longTakhreej || takhreej) ?? '';
+	(full ? longTakhreej || takhreej : isNote(type) && (takhreej || longTakhreej)) || '';
 
 /** Whether some texts have sources that can be shown short or full */
 export const hasShortSources = (texts: ReaderText[]) =>

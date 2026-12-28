@@ -228,16 +228,20 @@ export class BookView extends Words {
 			article.querySelector<HTMLElement>('.text')!.hidden = apart;
 		}
 		for (const note of this.#notes) {
-			note.mark.hidden = !apart;
+			note.mark.hidden = true;
 			for (const { element, home } of note.paragraphs.flat()) home.after(element);
 		}
 		for (const [element, text] of this.#sources) {
 			element.textContent = sourcesOf(text, longTakhreej);
+			element.hidden = !element.textContent;
 		}
 		if (!apart) return;
 
 		const pages = new Map<string, HTMLElement>();
 		for (const note of this.#notes) {
+			const shown = note.paragraphs.filter((pieces) => pieces.some(({ element }) => !element.hidden));
+			if (!shown.length) continue;
+			note.mark.hidden = false;
 			const page = note.mark.closest<HTMLElement>('.pg')!.dataset.page!;
 			let section = pages.get(page);
 			if (!section) {
@@ -257,7 +261,7 @@ export class BookView extends Words {
 			note.mark.textContent = no;
 			note.mark.setAttribute('aria-label', `الحاشية ${no}`);
 			note.mark.onclick = () => jump(block, true);
-			for (const pieces of note.paragraphs) {
+			for (const pieces of shown) {
 				const paragraph = document.createElement('p');
 				paragraph.append(...pieces.map(({ element }) => element));
 				block.append(paragraph);

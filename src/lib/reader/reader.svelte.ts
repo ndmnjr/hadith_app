@@ -72,8 +72,7 @@ class Reader {
 	/** The books view, or a volume that has no other */
 	whole = $derived(this.view === 'books' || !this.paged);
 	notesApart = $derived(this.view === 'pages' && display.all.notes === 'apart');
-	/** Footnotes at the bottom of the page are as printed, with all the sources. */
-	longTakhreej = $derived(this.notesApart || display.all.takhreej === 'long');
+	longTakhreej = $derived(display.all.takhreej === 'long');
 	#books = $derived(contents.booksOf(this.volume));
 	#pages = $derived.by((): [first: number, last: number] => {
 		const pages = this.#books.flatMap((book) => [book.from, book.to]).filter((page) => page !== null);

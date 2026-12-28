@@ -6,7 +6,6 @@ import { benefitsHtml, isNote as isNoteType, numberHtml, sourcesOf } from './tex
 export interface FullTextOptions {
 	/** Footnotes in their own place, or inside the text */
 	notesApart: boolean;
-	/** All the sources of the texts from the footnotes, when these are inside the text */
 	longTakhreej: boolean;
 	/** Text that is shown with its benefits */
 	benefitsOf?: number;
@@ -33,7 +32,7 @@ export function drawFullText(texts: ReaderText[], options: FullTextOptions): HTM
 	let host: HTMLElement | null = null;
 
 	const takhreejHtml = (text: ReaderText) => {
-		const words = sourcesOf(text, notesApart || longTakhreej);
+		const words = sourcesOf(text, longTakhreej);
 		return words ? ` <small class="tk">${escapeHtml(words)}</small>` : '';
 	};
 	const newNote = () => {

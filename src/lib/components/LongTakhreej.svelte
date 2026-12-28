@@ -4,7 +4,7 @@
 </script>
 
 <label class="sw"
-	>تخريج الحاشية المطوّل<input
+	>التخريج المطوّل<input
 		type="checkbox"
 		role="switch"
 		checked={display.all.takhreej === 'long'}

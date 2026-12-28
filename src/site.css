@@ -1016,18 +1016,9 @@ span.ear {
 .notes .hn .tk {
 	color: var(--ink);
 }
-/* A text from the footnotes inside the text: beside the hadith it belongs to, in the red of the print */
-.hx {
-	margin: 4px 0 12px;
-	margin-inline-start: clamp(14px, 4vw, 32px);
-	padding: 6px 16px;
-	border-inline-start: 3px solid var(--bukhari);
-	border-radius: 8px;
-	background: var(--soft);
-}
+/* A text from the footnotes inside the text: as wide as the hadith it follows, in the red of the print */
 .hx .text {
 	color: var(--bukhari);
-	font-size: calc(var(--fs) * 0.88);
 }
 :is(.hn, .hx) .bukhari {
 	color: inherit;

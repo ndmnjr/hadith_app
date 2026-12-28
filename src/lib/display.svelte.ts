@@ -15,7 +15,7 @@ export interface Choices {
 	benefits?: 'side' | 'under';
 	/** Footnotes at the bottom of the digital page, or inside the text */
 	notes?: 'apart' | 'inline';
-	/** Sources of the texts from the footnotes, when these are inside the text: the first one, or all */
+	/** Sources: only the first one of each text from the footnotes, or all of every text */
 	takhreej?: 'short' | 'long';
 	/** Whether explained words are underlined */
 	underline?: boolean;

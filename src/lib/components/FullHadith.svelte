@@ -106,9 +106,9 @@
 							options.notesApart,
 							(notesApart) => set({ notesApart })
 						)}
-						{#if !options.notesApart && hasShortSources(texts)}
+						{#if hasShortSources(texts)}
 							{@render choice(
-								'تخريج الحاشية',
+								'التخريج',
 								['تخريج مختصر', 'تخريج مطوّل'],
 								options.longTakhreej,
 								(longTakhreej) => set({ longTakhreej })

@@ -32,7 +32,7 @@
 	});
 
 	const canShorten = $derived(
-		reader.view !== 'print' && !reader.notesApart && hasShortSources(reader.book?.texts ?? [])
+		reader.view !== 'print' && hasShortSources(reader.book?.texts ?? [])
 	);
 	const pageName = $derived(reader.whole || !reader.page ? '' : `صفحة ${ar(reader.page)}`);
 
