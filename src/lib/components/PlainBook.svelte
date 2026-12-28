@@ -57,8 +57,8 @@
 	<div class="leafy">
 		<h1>{book.name}</h1>
 		{#key book}
-			{#each chapters as { id, name, rows, notes } (id)}
-				<section class="ck" data-chap={id}>
+			{#each chapters as { id, name, isHeading, rows, notes } (id)}
+				<section class={['ck', { group: isHeading }]} data-chap={id}>
 					<h2>{name}</h2>
 					{#each rows as { text, note } (text.id)}
 						<article id="t{text.id}">

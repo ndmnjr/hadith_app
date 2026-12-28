@@ -42,6 +42,9 @@ export interface Named {
 }
 export interface Chapter extends Named {
 	book: number;
+	/** The collective heading it is under, such as «سورة البقرة». A heading is a chapter without texts. */
+	parent?: Chapter;
+	children: Chapter[];
 	texts: Text[];
 }
 export interface Book extends Named {
@@ -105,7 +108,7 @@ interface BookRow {
 	name_tashkeel: string | null;
 	order_index: number;
 }
-type ChapterRow = Omit<BookRow, 'volume_id'> & { book_id: number };
+type ChapterRow = Omit<BookRow, 'volume_id'> & { book_id: number; parent_id?: number | null };
 interface HadithRow {
 	id: number;
 	chapter_id: number;
@@ -130,12 +133,8 @@ async function load(): Promise<Library> {
 				['id']
 			),
 			selectAll<ChapterRow>(
-				() =>
-					fromOpen(
-						'chapters',
-						'id, book_id, name, name_tashkeel, order_index, books!inner()',
-						'books.volume_id'
-					),
+				// All its columns: parent_id comes with volume 3, and naming it before that is an error.
+				() => fromOpen('chapters', '*, books!inner()', 'books.volume_id'),
 				['id']
 			),
 			selectAll<HadithRow>(
@@ -188,9 +187,16 @@ async function load(): Promise<Library> {
 	for (const row of chapterRows.sort(inOrder)) {
 		const book = books.get(row.book_id);
 		if (!book) continue;
-		const chapter = { ...named(row), book: book.id, texts: [] };
+		const chapter: Chapter = { ...named(row), book: book.id, children: [], texts: [] };
 		chapters.set(row.id, chapter);
 		book.chapters.push(chapter);
+	}
+	for (const { id, parent_id } of chapterRows) {
+		const chapter = chapters.get(id);
+		const parent = parent_id && chapters.get(parent_id);
+		if (!chapter || !parent) continue;
+		chapter.parent = parent;
+		parent.children.push(chapter);
 	}
 	for (const row of hadithRows.sort(inOrder)) {
 		const chapter = chapters.get(row.chapter_id);
@@ -370,8 +376,14 @@ function treeOf(
 			...pages(texts),
 			numbers: [...new Set(texts.map((text) => text.no))]
 		});
-		for (const { id, name, texts } of book.chapters) {
-			tree.chapters.push({ id, book: book.id, name, ...pages(texts) });
+		for (const { id, name, parent, children, texts } of book.chapters) {
+			tree.chapters.push({
+				id,
+				book: book.id,
+				name,
+				parent: parent?.id,
+				...pages(children.length ? children.flatMap((chapter) => chapter.texts) : texts)
+			});
 		}
 	}
 	tree.volumes = [...volumes].map(([id, texts]) => ({ id, texts }));

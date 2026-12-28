@@ -7,10 +7,18 @@ import { shortVolumeName, volumeName } from '../volumes.ts';
 
 export type Level = keyof Filters;
 
+export interface Option {
+	id: number;
+	name: string;
+	/** Chapters under a collective heading. Choosing the heading chooses them. */
+	under?: number[];
+	parent?: number;
+}
+
 export interface LevelOptions {
 	level: Level;
 	title: string;
-	options: { id: number; name: string }[];
+	options: Option[];
 }
 
 const NOTHING: Filters = { volumes: [], books: [], chapters: [] };
@@ -42,16 +50,26 @@ export function levelsOf({ volumes, books }: Filters): LevelOptions[] {
 			options: shownBooks
 				.filter((book) => !books.length || books.includes(book.id))
 				.flatMap((book) => book.chapters)
+				.map(({ id, name, parent }) => ({
+					id,
+					name,
+					parent,
+					under: contents.headings.get(id)?.map((chapter) => chapter.id)
+				}))
 		}
 	];
 }
+
+/** What is really chosen: a collective heading has no texts of its own */
+export const idsOf = (options: Option[]) =>
+	options.filter((option) => !option.under).map((option) => option.id);
 
 /** Drops what no longer has a place in the lists, after a filter before it changed */
 function tidy(filters: Filters): Filters {
 	const result = { ...filters };
 	for (const level of ['books', 'chapters'] as const) {
 		const { options } = levelsOf(result).find((group) => group.level === level)!;
-		const ids = new Set(options.map((option) => option.id));
+		const ids = new Set(idsOf(options));
 		result[level] = result[level].filter((id) => ids.has(id));
 	}
 	return result;

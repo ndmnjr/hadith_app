@@ -5,7 +5,7 @@
 	import { toast } from '#lib/toast.svelte.ts';
 	import { exportResults, type FileType } from './export.ts';
 	import FiltersPanel from './FiltersPanel.svelte';
-	import { levelsOf, type Tool } from './tool.svelte.ts';
+	import { idsOf, levelsOf, type Tool } from './tool.svelte.ts';
 
 	interface Props {
 		title: string;
@@ -69,7 +69,7 @@
 					{#each chips as { level, title: name, options, chosen } (level)}
 						{#if chosen.length > 4}
 							<button onclick={() => tool.choose(level, [])}
-								>{name}: {chosen.length === options.length ? 'الكل' : ar(chosen.length)}<span
+								>{name}: {chosen.length === idsOf(options).length ? 'الكل' : ar(chosen.length)}<span
 									aria-hidden="true">×</span
 								></button
 							>

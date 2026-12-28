@@ -85,6 +85,7 @@
 			<div id="fullB" tabindex="0" role="group" aria-label="نص الحديث" bind:this={body}>
 				<header>
 					<h1>{contents.bookName(book)}</h1>
+					{#if contents.headingName(chapter)}<h2>{contents.headingName(chapter)}</h2>{/if}
 					<h2>{contents.chapterName(chapter)}</h2>
 				</header>
 				<div

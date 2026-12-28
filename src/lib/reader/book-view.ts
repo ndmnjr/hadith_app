@@ -115,7 +115,7 @@ export class BookView extends Words {
 		return index.items
 			.map((item) => {
 				if (item.type === 'chapter') {
-					return `<div class="chap" data-page="${page(item)}" data-chap="${item.id}"><h2>${index.html(item)}</h2></div>`;
+					return `<div class="chap${item.isHeading ? ' group' : ''}" data-page="${page(item)}" data-chap="${item.id}"><h2>${index.html(item)}</h2></div>`;
 				}
 				const { text } = item;
 				if (!text) return '';

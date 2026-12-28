@@ -26,7 +26,9 @@
 		if (!isOpen(volume)) return 'قريبًا';
 		const books = contents.booksOf(volume);
 		if (!books[0]?.from) return count(contents.volume(volume)!.texts, TEXTS);
-		const chapters = books.reduce((sum, book) => sum + book.chapters.length, 0);
+		const chapters = books
+			.flatMap((book) => book.chapters)
+			.filter(({ id }) => !contents.headings.has(id)).length;
 		return `${count(books.length, BOOKS)}، ${count(chapters, CHAPTERS)}، نص وصوت ومعانٍ وفوائد`;
 	}
 	const firstChapter = (volume: number) => contents.booksOf(volume)[0]?.chapters[0].id;

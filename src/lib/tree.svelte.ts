@@ -23,6 +23,18 @@ class Contents {
 	});
 	chapters = $derived(new Map(this.tree.chapters.map((chapter) => [chapter.id, chapter])));
 
+	/** Chapters under each collective heading */
+	headings = $derived.by(() => {
+		const headings = new Map<number, TreeChapter[]>();
+		for (const chapter of this.tree.chapters) {
+			if (!chapter.parent) continue;
+			const under = headings.get(chapter.parent);
+			if (under) under.push(chapter);
+			else headings.set(chapter.parent, [chapter]);
+		}
+		return headings;
+	});
+
 	volume(id: number) {
 		return this.tree.volumes.find((volume) => volume.id === id);
 	}
@@ -34,6 +46,10 @@ class Contents {
 	}
 	chapterName(id: number) {
 		return this.chapters.get(id)?.name ?? '';
+	}
+	/** Name of the collective heading above a chapter */
+	headingName(id: number) {
+		return this.chapterName(this.chapters.get(id)?.parent ?? 0);
 	}
 }
 

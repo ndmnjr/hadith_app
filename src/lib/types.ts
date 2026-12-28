@@ -10,6 +10,8 @@ export interface TreeChapter {
 	id: number;
 	book: number;
 	name: string;
+	/** The collective heading it is under, such as «سورة البقرة» */
+	parent?: number;
 	/** Printed pages it covers, when they are known */
 	from: number | null;
 	to: number | null;
@@ -82,7 +84,7 @@ export interface ReaderBook {
 	volume: number;
 	name: string;
 	first: number;
-	chapters: { id: number; name: string; first: number }[];
+	chapters: { id: number; name: string; first: number; isHeading: boolean }[];
 	texts: ReaderText[];
 	meanings: Meaning[];
 	timings: Timing[];
@@ -133,6 +135,8 @@ export interface ChapterHit {
 	/** A whole book has no chapter */
 	chapter?: number;
 	book: number;
+	/** The collective heading of the chapter */
+	heading?: string;
 	html: string;
 }
 

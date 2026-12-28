@@ -54,7 +54,8 @@ export async function getReaderBook(id: number): Promise<ReaderBook | null> {
 		chapters: book.chapters.map((chapter) => ({
 			id: chapter.id,
 			name: chapter.name,
-			first: library.wordNumber('chapter', chapter.id, 1)
+			first: library.wordNumber('chapter', chapter.id, 1),
+			isHeading: chapter.children.length > 0
 		})),
 		texts: withQuotes(texts.map((text) => readerText(library, text))),
 		meanings,

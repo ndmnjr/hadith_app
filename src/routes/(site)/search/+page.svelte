@@ -163,7 +163,9 @@
 	{:else if group === 'chapters'}
 		{#each found.chapters as row (`${row.book}-${row.chapter}`)}
 			<button class="ln sr" onclick={() => openChapter(row)}
-				><span class="tx">{@html row.html}</span><span class="pl"
+				><span class="tx"
+					>{#if row.heading}<b>{@html row.heading}</b> ← {/if}{@html row.html}</span
+				><span class="pl"
 					><PlaceName
 						book={row.chapter && row.book}
 						volume={contents.books.get(row.book)!.volume}

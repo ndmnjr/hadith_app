@@ -983,6 +983,15 @@ span.ear {
 	line-height: 1.7;
 	font-weight: 700;
 }
+/* عنوان جامع لعدة أبواب، مثل: سورة البقرة */
+.chap.group h2,
+.ck.group > h2 {
+	font-size: clamp(27px, calc(var(--fs) * 1.35), 48px);
+	color: var(--brand);
+	border-block: 1px solid var(--line);
+	padding-block: 6px;
+	margin-top: 26px;
+}
 .chap p {
 	margin: 0;
 	color: var(--muted);
@@ -1209,6 +1218,16 @@ aside input {
 }
 #tree [open] > summary {
 	color: var(--brand);
+}
+#tree .group > summary {
+	font-size: 18px;
+	padding-inline: 12px;
+	border-top: 0;
+}
+#tree .group > div {
+	margin-inline-start: 18px;
+	border-inline-start: 2px solid var(--line);
+	padding: 0 4px 4px 0;
 }
 #index details > div {
 	padding-bottom: 10px;
@@ -2222,6 +2241,12 @@ article.flash {
 	padding: 7px 2px;
 	cursor: pointer;
 	line-height: 1.55;
+}
+.flt .group {
+	font-weight: 700;
+}
+.flt .under {
+	padding-inline-start: 26px;
 }
 .flt label input {
 	flex: none;
