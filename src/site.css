@@ -1004,6 +1004,12 @@ span.ear {
 .tk {
 	color: var(--brand);
 }
+.text:has(.tk) {
+	line-height: calc(var(--lh) * 0.68);
+}
+.text .said {
+	line-height: var(--lh);
+}
 .text .tk::before {
 	content: "[";
 }
@@ -1012,6 +1018,15 @@ span.ear {
 }
 .notes .tk {
 	color: inherit;
+}
+.notes p:has(.tk, small) {
+	line-height: 1.55;
+}
+.notes :is(.said, .hn) {
+	line-height: 2;
+}
+.notes .hn:has(.tk) {
+	line-height: inherit;
 }
 .notes .hn {
 	color: var(--bukhari);

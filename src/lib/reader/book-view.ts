@@ -3,7 +3,15 @@ import type { BookAudio } from '../audio/book-audio.ts';
 import type { Meaning, ReaderText } from '../types.ts';
 import type { BookIndex } from './book-index.ts';
 import { CLOSING, endOfText, OPENING, wrapBracket } from './brackets.ts';
-import { benefitsHtml, buttonsHtml, isNote, listenHtml, numberHtml, sourcesOf } from './text-html.ts';
+import {
+	benefitsHtml,
+	buttonsHtml,
+	isNote,
+	listenHtml,
+	numberHtml,
+	sourcesOf,
+	wordsHtml
+} from './text-html.ts';
 
 /** Space between two words, with the number of the word before it, so that lines and colours join up */
 type Gap = [element: HTMLElement, after: number];
@@ -138,7 +146,7 @@ export class BookView extends Words {
 				if (!text) return '';
 				const listen = audio.words.length ? listenHtml(text.id, !audio.isSilent(text.first)) : '';
 				const sources = sourcesOf(text, true) ? ' <small class="tk"></small>' : '';
-				const html = index.html(item) + sources;
+				const html = wordsHtml(text, index.html(item)) + sources;
 				const body = isNote(text.type) ? `<span class="hn">${html}</span>` : html;
 				return `<article${isNote(text.type) ? ' class="hx"' : ''} id="h${text.id}" data-chap="${text.chapter}" data-start="${text.page}"><p class="text">${numberHtml(text.type, text.no)}${body} ${listen}${buttonsHtml(text)}</p>${benefitsHtml(text.benefits)}</article>`;
 			})

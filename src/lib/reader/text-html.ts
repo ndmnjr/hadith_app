@@ -12,6 +12,10 @@ export const isNote = (type: TextType) => type.startsWith('h_');
 export const sourcesOf = ({ type, takhreej, longTakhreej }: ReaderText, full: boolean) =>
 	(full ? longTakhreej || takhreej : isNote(type) && (takhreej || longTakhreej)) || '';
 
+/** The words of a text, apart from the sources after them, whose lines are closer */
+export const wordsHtml = (text: ReaderText, html: string) =>
+	sourcesOf(text, true) ? `<span class="said">${html}</span>` : html;
+
 /** Whether some texts have sources that can be shown short or full */
 export const hasShortSources = (texts: ReaderText[]) =>
 	texts.some((text) => sourcesOf(text, false) !== sourcesOf(text, true));

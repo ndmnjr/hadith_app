@@ -1,7 +1,13 @@
 import { ar, escapeHtml } from '../arabic.ts';
 import type { ReaderText } from '../types.ts';
 import { CLOSING, endOfText, OPENING, wrapBracket } from './brackets.ts';
-import { benefitsHtml, isNote as isNoteType, numberHtml, sourcesOf } from './text-html.ts';
+import {
+	benefitsHtml,
+	isNote as isNoteType,
+	numberHtml,
+	sourcesOf,
+	wordsHtml
+} from './text-html.ts';
 
 export interface FullTextOptions {
 	/** Footnotes in their own place, or inside the text */
@@ -63,7 +69,7 @@ export function drawFullText(texts: ReaderText[], options: FullTextOptions): HTM
 		const article = document.createElement('article');
 		article.dataset.text = String(text.id);
 		if (isNote(text)) article.className = 'hx';
-		article.innerHTML = `<p class="text">${numberHtml(text.type, text.no)}${text.html}</p>`;
+		article.innerHTML = `<p class="text">${numberHtml(text.type, text.no)}${wordsHtml(text, text.html)}</p>`;
 
 		if (notesApart) {
 			const parts = outerMuslim(article);
