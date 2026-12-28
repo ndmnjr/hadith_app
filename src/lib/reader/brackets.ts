@@ -26,7 +26,7 @@ export function endOfText(article: Element): Text {
 	let last: Text | null = null;
 	while (walker.nextNode()) {
 		const node = walker.currentNode as Text;
-		if (node.data.trim() && !node.parentElement!.closest('.ear, .fw, .muslim')) last = node;
+		if (node.data.trim() && !node.parentElement!.closest('.ear, .fw, .tk, .muslim')) last = node;
 	}
 	const text = last!;
 	const at = text.data.search(/[.،؛:؟!\s]*$/);

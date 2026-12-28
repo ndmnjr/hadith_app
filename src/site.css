@@ -996,6 +996,46 @@ span.ear {
 	padding: 6px 1px;
 	white-space: nowrap;
 }
+.tk {
+	font-size: 0.72em;
+	color: var(--brand);
+}
+.text .tk::before {
+	content: "[";
+}
+.text .tk::after {
+	content: "]";
+}
+.notes .tk {
+	font-size: 1em;
+	color: inherit;
+}
+.notes .hn {
+	color: var(--bukhari);
+}
+.notes .hn .tk {
+	color: var(--ink);
+}
+/* A text from the footnotes inside the text: beside the hadith it belongs to, in the red of the print */
+.hx {
+	margin: 4px 0 12px;
+	margin-inline-start: clamp(14px, 4vw, 32px);
+	padding: 6px 16px;
+	border-inline-start: 3px solid var(--bukhari);
+	border-radius: 8px;
+	background: var(--soft);
+}
+.hx .text {
+	color: var(--bukhari);
+	font-size: calc(var(--fs) * 0.88);
+}
+:is(.hn, .hx) .bukhari {
+	color: inherit;
+}
+.view .sw {
+	border: 0;
+	gap: 12px;
+}
 .sep .op {
 	display: none;
 }
@@ -1025,7 +1065,7 @@ span.ear {
 	color: var(--ref);
 	padding: 0 0 0 6px;
 }
-.notes p.hit {
+.notes > .hit {
 	background: var(--range);
 }
 
@@ -4061,19 +4101,6 @@ body[data-route="home"] .acts [data-open="marks"] {
 .seg [aria-pressed="true"] {
 	background: var(--brand);
 	color: var(--on);
-}
-#fullB .tk {
-	color: var(--brand);
-	font-size: 0.72em;
-}
-#fullB .text .tk::before {
-	content: "[";
-}
-#fullB .text .tk::after {
-	content: "]";
-}
-#fullB .hn .bukhari {
-	color: inherit;
 }
 #fullB .notes .me {
 	margin: 0;

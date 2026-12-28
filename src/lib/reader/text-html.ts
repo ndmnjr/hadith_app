@@ -5,9 +5,20 @@ import type { Benefit, ReaderText, TextType } from '../types.ts';
 // The texts of the reader are HTML strings: a book has up to 16 thousand words, each in its own
 // element, and the reader moves these elements between the text and the footnotes.
 
+/** Whether a text comes from the footnotes of the book */
+export const isNote = (type: TextType) => type.startsWith('h_');
+
+/** The sources of a text. Those of a text from the footnotes are cut to the first one, unless `full`. */
+export const sourcesOf = ({ type, takhreej, longTakhreej }: ReaderText, full: boolean) =>
+	(isNote(type) && !full ? takhreej || longTakhreej : longTakhreej || takhreej) ?? '';
+
+/** Whether some texts have sources that can be shown short or full */
+export const hasShortSources = (texts: ReaderText[]) =>
+	texts.some((text) => sourcesOf(text, false) !== sourcesOf(text, true));
+
 /** Hadith number, or the dot of a narration that follows it */
 export const numberHtml = (type: TextType, no: number) =>
-	type === 'main' || type === 'h_main'
+	type === 'main'
 		? `<b class="no">${ar(no)} -</b> `
 		: type === 'sub'
 			? '<i class="no">●</i> '
