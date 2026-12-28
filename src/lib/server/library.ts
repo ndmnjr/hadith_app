@@ -5,8 +5,8 @@ import { wordsOf } from '../words.ts';
 import { cleanHtml } from './clean-html.ts';
 import { from, selectAll } from './db.ts';
 
-/** The volume that is finished. The rest open with the SHOW_UNFINISHED variable. */
-const FINISHED = [1];
+/** The volumes that are finished. The rest open with the SHOW_UNFINISHED variable. */
+const FINISHED = [1, 2];
 const KEEP_FOR = 10 * 60 * 1000;
 
 export interface Text {
