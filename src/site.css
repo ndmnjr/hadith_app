@@ -996,8 +996,12 @@ span.ear {
 	padding: 6px 1px;
 	white-space: nowrap;
 }
+/* Sources: always smaller than the text, and they grow and shrink with it */
+.tk,
+.fnote small {
+	font-size: max(12px, calc(var(--fs) * 0.64));
+}
 .tk {
-	font-size: 0.72em;
 	color: var(--brand);
 }
 .text .tk::before {
@@ -1007,7 +1011,6 @@ span.ear {
 	content: "]";
 }
 .notes .tk {
-	font-size: 1em;
 	color: inherit;
 }
 .notes .hn {
