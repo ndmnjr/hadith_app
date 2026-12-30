@@ -4,6 +4,7 @@ import type { Benefit, IntroSection, Recording, TextType, Tree } from '../types.
 import { wordsOf } from '../words.ts';
 import { cleanHtml } from './clean-html.ts';
 import { from, selectAll } from './db.ts';
+import { fileUrl } from './files.ts';
 
 /** The volumes that are finished. The rest open with the SHOW_UNFINISHED variable. */
 const FINISHED = [1, 2];
@@ -258,7 +259,7 @@ async function load(): Promise<Library> {
 					id,
 					reciter: reciter_id,
 					book: book_id,
-					url,
+					url: fileUrl(url),
 					duration: Number(duration)
 				}))
 		)

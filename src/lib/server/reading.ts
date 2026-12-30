@@ -1,5 +1,4 @@
 import { bareText } from '../arabic.ts';
-import { SUPABASE_URL } from '$app/env/private';
 import type {
 	Meaning,
 	PrintedPage,
@@ -10,6 +9,7 @@ import type {
 } from '../types.ts';
 import { wordsOf } from '../words.ts';
 import { from, selectAll, supabase } from './db.ts';
+import { pageImageUrl } from './files.ts';
 import { getLibrary, type Book, type Library, type Text } from './library.ts';
 
 interface WordRow {
@@ -163,7 +163,7 @@ export async function getPrintedPage(volume: number, page: number): Promise<Prin
 	if (!image.data) return null;
 	return {
 		page,
-		src: `${SUPABASE_URL}/storage/v1/object/public/book-pages/${image.data.image_path}`,
+		src: pageImageUrl(image.data.image_path),
 		width: image.data.width,
 		height: image.data.height,
 		boxes: boxes
