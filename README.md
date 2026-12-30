@@ -99,7 +99,8 @@ node scripts/import-meanings.js --volume 1 --file glossary-vol1.json --review re
 
 ### الصوت والصور من Cloudflare R2
 
-القاعدة تحفظ روابط Supabase Storage. وإذا كان `FILES_URL` في `.env` قرأ الموقع الصوت وصور الصفحات منه
+`recordings.url` فيه رابط Supabase Storage كاملًا (المجلدان 1 و2)، أو المسار وحده للملفات التي في R2 فقط،
+مثل `audio/vol-3/reciter-1/book-28/001.mp3`. وإذا كان `FILES_URL` في `.env` قرأ الموقع الصوت وصور الصفحات منه
 بالمسارات نفسها، وبدونه يبقى على Supabase. رابط `r2.dev` للتجربة فقط، والموقع المنشور يحتاج دومينًا.
 
 ```bash
