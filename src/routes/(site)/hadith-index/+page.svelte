@@ -7,17 +7,17 @@
 
 	const note = $derived.by(() => {
 		if (!tool.results) return '';
-		const { total, main } = tool.results;
+		const { total, parts } = tool.results;
 		return [
-			main && count(main),
-			total > main && count(total - main, NARRATIONS)
+			total > parts && count(total - parts),
+			parts && count(parts, NARRATIONS)
 		]
 			.filter(Boolean)
 			.join(' و');
 	});
 
-	const parts = $derived(tool.parts ? '' : 'no');
-	$effect(() => tool.load(tool.url('index', { page: tool.page, parts })));
+	const withParts = $derived(tool.parts ? '' : 'no');
+	$effect(() => tool.load(tool.url('index', { page: tool.page, parts: withParts })));
 </script>
 
 <ToolPage
@@ -25,7 +25,7 @@
 	intro="أول كل حديث وموضعه، وبعده رواياته، ومعها أحاديث الحواشي."
 	{tool}
 	{note}
-	exportUrl={tool.results?.total ? tool.url('export', { kind: 'index', parts }) : undefined}
+	exportUrl={tool.results?.total ? tool.url('export', { kind: 'index', parts: withParts }) : undefined}
 >
 	{#snippet ask()}
 		<label class="sw"
@@ -40,7 +40,7 @@
 
 	{#if tool.results}
 		{#each tool.results.rows as hit (hit.id)}
-			<OpeningLine {hit} kind />
+			<OpeningLine {hit} />
 		{:else}
 			<p class="no2">لا توجد أحاديث في هذا النطاق.</p>
 		{/each}
