@@ -31,7 +31,7 @@ export interface TreeBook {
 /** Everything the indexes, the filters and the home page need, without the texts themselves. */
 export interface Tree {
 	/** Open volumes and how many texts each has. The others are shown as «قريبًا». */
-	volumes: { id: number; texts: number }[];
+	volumes: { id: number; texts: number; hasBenefits: boolean }[];
 	books: TreeBook[];
 	chapters: TreeChapter[];
 	intro: IntroSection[];

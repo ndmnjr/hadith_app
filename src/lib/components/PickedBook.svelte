@@ -3,7 +3,7 @@
 	import { flyOpen } from '#lib/fly-open.ts';
 	import { startReading, turning } from '#lib/reader/turning.svelte.ts';
 	import { contents } from '#lib/tree.svelte.ts';
-	import { printedBooks, volumeName } from '#lib/volumes.ts';
+	import { hasMeanings, printedBooks, volumeName } from '#lib/volumes.ts';
 
 	/** What is under the shelf: the chosen book, and the volumes it holds */
 	let { picked }: { picked: number } = $props();
@@ -27,7 +27,14 @@
 		const chapters = books
 			.flatMap((book) => book.chapters)
 			.filter(({ id }) => !contents.headings.has(id)).length;
-		return `${count(books.length, BOOKS)}، ${count(chapters, CHAPTERS)}، نص وصوت ومعانٍ وفوائد`;
+		const ids = new Set(books.map(({ id }) => id));
+		const layers = [
+			'نص',
+			contents.tree.recordings.some((recording) => ids.has(recording.book)) && 'صوت',
+			hasMeanings(volume) && 'معانٍ',
+			contents.volume(volume)!.hasBenefits && 'فوائد'
+		];
+		return `${count(books.length, BOOKS)}، ${count(chapters, CHAPTERS)}، ${layers.filter(Boolean).join(' و')}`;
 	}
 	const firstChapter = (volume: number) => contents.booksOf(volume)[0]?.chapters[0].id;
 

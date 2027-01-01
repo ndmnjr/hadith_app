@@ -24,6 +24,9 @@ const NAMES: [full: string, short: string][] = [
 	['زوائد معاجم الطبراني', 'معاجم الطبراني']
 ];
 
+/** No meanings of words were written for the volumes from 8 to 17. */
+export const hasMeanings = (id: number) => id < 8 || id > 17;
+
 export const volumeIds = NAMES.map((_, id) => id).slice(1);
 export const volumeName = (id: number) => NAMES[id]?.[0] ?? '';
 export const shortVolumeName = (id: number) => NAMES[id]?.[1] ?? '';

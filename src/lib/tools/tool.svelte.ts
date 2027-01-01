@@ -1,5 +1,6 @@
 import { bareText } from '../arabic.ts';
 import { getJson } from '../api.ts';
+import { toRanges } from '../ranges.ts';
 import { contents } from '../tree.svelte.ts';
 import type { Filters } from '../types.ts';
 import { ui } from '../ui.svelte.ts';
@@ -132,11 +133,12 @@ export class Tool<T> {
 		const query = new URLSearchParams();
 		const all = {
 			...parameters,
-			volume: this.applied.volumes,
-			book: this.applied.books,
-			chapter: this.applied.chapters
+			volume: toRanges(this.applied.volumes),
+			book: toRanges(this.applied.books),
+			chapter: toRanges(this.applied.chapters)
 		};
 		for (const [name, value] of Object.entries(all)) {
+			if (value === '') continue;
 			for (const one of Array.isArray(value) ? value : [value]) query.append(name, String(one));
 		}
 		return query.size ? `/api/${path}?${query}` : `/api/${path}`;

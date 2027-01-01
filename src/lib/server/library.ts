@@ -1,4 +1,3 @@
-import { SHOW_UNFINISHED } from '$app/env/private';
 import { bareText, plainText, searchable, withoutBrackets, type Searchable } from '../arabic.ts';
 import type { Benefit, IntroSection, Recording, TextType, Tree } from '../types.ts';
 import { wordsOf } from '../words.ts';
@@ -6,13 +5,8 @@ import { cleanHtml } from './clean-html.ts';
 import { from, selectAll } from './db.ts';
 import { fileUrl } from './files.ts';
 
-/** The volumes that are finished. The rest open with the SHOW_UNFINISHED variable. */
-const FINISHED = [1, 2];
-const KEEP_FOR = 10 * 60 * 1000;
-
-/** Rows of the open volumes only: the database does not send the rest. */
-const fromOpen = (table: string, columns: string, volume: string) =>
-	SHOW_UNFINISHED ? from(table, columns) : from(table, columns).in(volume, FINISHED);
+/** One reading of all the volumes is several megabytes, and Supabase limits what it sends in a month. */
+const KEEP_FOR = 60 * 60 * 1000;
 
 export interface Text {
 	id: number;
@@ -83,7 +77,7 @@ let kept: { library: Library; at: number } | undefined;
 let loading: Promise<Library> | undefined;
 
 /**
- * All the texts, kept in the server's memory and read again after ten minutes.
+ * All the texts, kept in the server's memory and read again after an hour.
  * Searching them here gives the same results, colours and counts on every page of the site.
  */
 export async function getLibrary(): Promise<Library> {
@@ -109,15 +103,14 @@ interface BookRow {
 	name_tashkeel: string | null;
 	order_index: number;
 }
-type ChapterRow = Omit<BookRow, 'volume_id'> & { book_id: number; parent_id?: number | null };
+type ChapterRow = Omit<BookRow, 'volume_id'> & { book_id: number; parent_id: number | null };
 interface HadithRow {
 	id: number;
 	chapter_id: number;
 	hadith_number_int: number | null;
 	hadith_number: string;
 	type: TextType;
-	text_html: string | null;
-	text: string;
+	text_html: string;
 	start_page: number | null;
 	end_page: number | null;
 	takhreej: string | null;
@@ -130,30 +123,23 @@ async function load(): Promise<Library> {
 	const [bookRows, chapterRows, hadithRows, benefitRows, narratorRows, links, intro, reciters, recs] =
 		await Promise.all([
 			selectAll<BookRow>(
-				() => fromOpen('books', 'id, volume_id, name, name_tashkeel, order_index', 'volume_id'),
+				() => from('books', 'id, volume_id, name, name_tashkeel, order_index'),
 				['id']
 			),
 			selectAll<ChapterRow>(
-				// All its columns: parent_id comes with volume 3, and naming it before that is an error.
-				() => fromOpen('chapters', '*, books!inner()', 'books.volume_id'),
+				() => from('chapters', 'id, book_id, name, name_tashkeel, order_index, parent_id'),
 				['id']
 			),
 			selectAll<HadithRow>(
 				() =>
-					fromOpen(
+					from(
 						'hadith',
-						'id, chapter_id, hadith_number_int, hadith_number, type, text_html, text, start_page, end_page, takhreej, takhreej_full, taraf, order_index, chapters!inner(books!inner())',
-						'chapters.books.volume_id'
+						'id, chapter_id, hadith_number_int, hadith_number, type, text_html, start_page, end_page, takhreej, takhreej_full, taraf, order_index'
 					),
 				['id']
 			),
 			selectAll<{ hadith_id: number; quote: string | null; text: string }>(
-				() =>
-					fromOpen(
-						'hadith_fawaid',
-						'hadith_id, quote, text, order_index, id, hadith!inner(chapters!inner(books!inner()))',
-						'hadith.chapters.books.volume_id'
-					),
+				() => from('hadith_fawaid', 'hadith_id, quote, text, order_index, id'),
 				['hadith_id', 'order_index', 'id']
 			),
 			getNarrators(),
@@ -162,12 +148,7 @@ async function load(): Promise<Library> {
 				['rawi_id', 'hadith_id']
 			),
 			selectAll<{ volume_id: number; title: string; text_html: string }>(
-				() =>
-					fromOpen(
-						'volume_intro_sections',
-						'volume_id, title, text_html, order_index',
-						'volume_id'
-					),
+				() => from('volume_intro_sections', 'volume_id, title, text_html, order_index'),
 				['volume_id', 'order_index']
 			),
 			selectAll<{ id: number; name: string }>(() => from('reciters', 'id, name, order_index'), [
@@ -182,11 +163,9 @@ async function load(): Promise<Library> {
 
 	const inOrder = (a: { order_index: number; id: number }, b: { order_index: number; id: number }) =>
 		a.order_index - b.order_index || a.id - b.id;
-	const isOpen = (volume: number) => SHOW_UNFINISHED || FINISHED.includes(volume);
 
 	const books = new Map<number, Book>();
 	for (const row of bookRows.sort((a, b) => a.volume_id - b.volume_id || inOrder(a, b))) {
-		if (!isOpen(row.volume_id)) continue;
 		books.set(row.id, { ...named(row), volume: row.volume_id, chapters: [] });
 	}
 	const chapters = new Map<number, Chapter>();
@@ -283,7 +262,7 @@ function named(row: { id: number; name: string; name_tashkeel: string | null }):
 }
 
 function textOf(row: HadithRow, book: number, volume: number): Text {
-	const html = cleanHtml(row.text_html || row.text);
+	const html = cleanHtml(row.text_html);
 	const { plain, colours } = coloursOf(html);
 	return {
 		id: row.id,
@@ -368,7 +347,7 @@ function treeOf(
 	reciters: Tree['reciters'],
 	recordings: Recording[]
 ): Tree {
-	const volumes = new Map<number, number>();
+	const volumes = new Map<number, Tree['volumes'][number]>();
 	const pages = (texts: Text[]) => {
 		const from = texts.flatMap((text) => text.from ?? []);
 		const to = texts.flatMap((text) => text.to ?? text.from ?? []);
@@ -380,7 +359,10 @@ function treeOf(
 	const tree: Tree = { volumes: [], books: [], chapters: [], intro, reciters, recordings };
 	for (const book of books.values()) {
 		const texts = book.chapters.flatMap((chapter) => chapter.texts);
-		volumes.set(book.volume, (volumes.get(book.volume) ?? 0) + texts.length);
+		const volume = volumes.get(book.volume) ?? { id: book.volume, texts: 0, hasBenefits: false };
+		volumes.set(book.volume, volume);
+		volume.texts += texts.length;
+		volume.hasBenefits ||= texts.some((text) => text.benefits.length);
 		tree.books.push({
 			id: book.id,
 			volume: book.volume,
@@ -398,6 +380,6 @@ function treeOf(
 			});
 		}
 	}
-	tree.volumes = [...volumes].map(([id, texts]) => ({ id, texts }));
+	tree.volumes = [...volumes.values()];
 	return tree;
 }

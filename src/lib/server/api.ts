@@ -1,5 +1,6 @@
 import { dev } from '$app/env';
 import { error } from '@sveltejs/kit';
+import { fromRanges } from '../ranges.ts';
 import type { Filters } from '../types.ts';
 
 /**
@@ -25,10 +26,12 @@ export const numbers = (url: URL, name: string): number[] =>
 		.map(Number)
 		.filter((id) => Number.isSafeInteger(id) && id > 0);
 
+const ranges = (url: URL, name: string) => fromRanges(url.searchParams.get(name) ?? '');
+
 export const pageParam = (url: URL) => numbers(url, 'page')[0] ?? 1;
 
 export const filtersOf = (url: URL): Filters => ({
-	volumes: numbers(url, 'volume'),
-	books: numbers(url, 'book'),
-	chapters: numbers(url, 'chapter')
+	volumes: ranges(url, 'volume'),
+	books: ranges(url, 'book'),
+	chapters: ranges(url, 'chapter')
 });
