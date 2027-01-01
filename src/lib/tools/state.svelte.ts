@@ -31,6 +31,13 @@ class SearchTool extends Tool<SearchResults> {
 
 class IndexTool extends Tool<ListResults> {
 	page = $state(1);
+	/** Whether the parts of narrations are in the results and in the exported files */
+	parts = $state(true);
+
+	showParts(parts: boolean) {
+		this.parts = parts;
+		this.page = 1;
+	}
 
 	constructor() {
 		super(() => (this.page = 1));
