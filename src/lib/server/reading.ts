@@ -8,7 +8,7 @@ import type {
 	WholeHadith
 } from '../types.ts';
 import { wordsOf } from '../words.ts';
-import { from, selectAll, supabase } from './db.ts';
+import { selectAll, supabase } from './db.ts';
 import { pageImageUrl } from './files.ts';
 import { getLibrary, type Book, type Library, type Text } from './library.ts';
 
@@ -98,7 +98,7 @@ async function getTimings(library: Library, book: number): Promise<Timing[]> {
 		end_s: number;
 		words: WordRow;
 	}>(
-		() =>
+		(from) =>
 			from('word_timings', `recording_id, word_id, start_s, end_s, words(${WORD})`).in(
 				'recording_id',
 				recordings.map((recording) => recording.id)
@@ -119,25 +119,32 @@ async function getTimings(library: Library, book: number): Promise<Timing[]> {
 
 /** Meanings in the names and texts of one book. A meaning never runs from one text into another. */
 async function getMeanings(library: Library, book: Book): Promise<Meaning[]> {
-	const chapters = book.chapters.map((chapter) => chapter.id);
-	const texts = book.chapters.flatMap((chapter) => chapter.texts.map((text) => text.id));
-	const inBook = [
-		`book_id.eq.${book.id}`,
-		`chapter_id.in.(${chapters})`,
-		`hadith_id.in.(${texts})`
-	].join();
-	const rows = await selectAll<{ text: string; from: WordRow; to: WordRow }>(
-		() =>
-			from(
-				'word_meanings',
-				`id, text, from:words!word_meanings_from_word_id_fkey!inner(${WORD}), to:words!word_meanings_to_word_id_fkey(${WORD})`
-			).or(inBook, { referencedTable: 'from' }),
-		['id']
-	);
+	const columns = `${WORD}, meanings:word_meanings!word_meanings_from_word_id_fkey!inner(text, to:words!word_meanings_to_word_id_fkey(${WORD}))`;
+	// Each kind of word apart, in the order of its index: the database then opens the words of this book
+	// only. In one query, or from the meanings, it goes through the words of all the books.
+	const meaningsIn = (column: string, ids: number[]) =>
+		selectAll<WordRow & { meanings: { text: string; to: WordRow }[] }>(
+			(from) => from('words', `${column}, ${columns}`).in(column, ids),
+			[column, 'position']
+		);
+	const rows = await Promise.all([
+		meaningsIn('book_id', [book.id]),
+		meaningsIn(
+			'chapter_id',
+			book.chapters.map((chapter) => chapter.id)
+		),
+		meaningsIn(
+			'hadith_id',
+			book.chapters.flatMap((chapter) => chapter.texts.map((text) => text.id))
+		)
+	]);
 	const number = (word: WordRow) =>
 		library.wordNumber(word.type, word.source_id, word.position);
 	return rows
-		.map(({ text, from, to }) => ({ text, from: number(from), to: number(to) }))
+		.flat()
+		.flatMap(({ meanings, ...word }) =>
+			meanings.map(({ text, to }) => ({ text, from: number(word), to: number(to) }))
+		)
 		.sort((a, b) => a.from - b.from);
 }
 
@@ -152,7 +159,7 @@ export async function getPrintedPage(volume: number, page: number): Promise<Prin
 			.eq('page', page)
 			.maybeSingle(),
 		selectAll<{ x: number; y: number; w: number; h: number; words: WordRow }>(
-			() =>
+			(from) =>
 				from('word_boxes', `word_id, x, y, w, h, words(${WORD})`)
 					.eq('volume_id', volume)
 					.eq('page', page),
