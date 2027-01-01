@@ -161,7 +161,7 @@ export interface SearchResults {
 
 export interface ListResults {
 	total: number;
-	/** How many of them are hadiths. The others are narrations and parts of them. */
+	/** How many of them are hadiths. The others are the narrations that follow them. */
 	main: number;
 	rows: Hit[];
 }
