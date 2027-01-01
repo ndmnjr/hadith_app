@@ -1,6 +1,7 @@
 import { dev } from '$app/env';
 import { error } from '@sveltejs/kit';
 import { fromRanges } from '../ranges.ts';
+import { knownSize } from '../page-sizes.ts';
 import type { Filters } from '../types.ts';
 
 /**
@@ -29,6 +30,8 @@ export const numbers = (url: URL, name: string): number[] =>
 const ranges = (url: URL, name: string) => fromRanges(url.searchParams.get(name) ?? '');
 
 export const pageParam = (url: URL) => numbers(url, 'page')[0] ?? 1;
+/** Results in a page: ?size=50 */
+export const sizeParam = (url: URL) => knownSize(numbers(url, 'size')[0]);
 
 /** The index leaves out the parts of narrations with ?parts=no */
 export const withParts = (url: URL) => url.searchParams.get('parts') !== 'no';

@@ -11,6 +11,7 @@ export const icons = {
 	search: { d: 'M4.5 11a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M16 16l5 5' },
 	person: { d: 'M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4 21c0-4 4-6 8-6s8 2 8 6' },
 	back: { d: 'M9 5l7 7-7 7' },
+	down: { d: 'M6 9l6 6 6-6' },
 	forward: { d: 'M15 5l-7 7 7 7' },
 	close: { d: 'M4.8 4.8l14.4 14.4M19.2 4.8L4.8 19.2', width: 2.4 },
 	hide: { d: 'M3 5h18M3 12h5M12 12h2M18 12h3M3 19h9M16 19h5', width: 2 },

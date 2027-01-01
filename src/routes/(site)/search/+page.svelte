@@ -5,6 +5,7 @@
 	import { ar, bareText, count } from '#lib/arabic.ts';
 	import { reader } from '#lib/reader/reader.svelte.ts';
 	import HitCard from '#lib/tools/HitCard.svelte';
+	import { pageSize } from '#lib/tools/page-size.svelte.ts';
 	import Pager from '#lib/tools/Pager.svelte';
 	import PlaceName from '#lib/tools/PlaceName.svelte';
 	import { searchTool as tool } from '#lib/tools/state.svelte.ts';
@@ -43,7 +44,7 @@
 		if (ui.wide.current && !tool.query) input.focus({ preventScroll: true });
 	});
 	$effect(() => {
-		if (enough) tool.load(tool.url('search', { q: query, tab: tool.tab, page: tool.page }));
+		if (enough) tool.load(tool.url('search', { q: query, tab: tool.tab, page: tool.page, size: pageSize.asked }));
 	});
 
 	/** The address opens the same search again */
