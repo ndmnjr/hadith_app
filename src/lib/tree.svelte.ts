@@ -41,6 +41,10 @@ class Contents {
 	booksOf(volume: number): BookEntry[] {
 		return [...this.books.values()].filter((book) => book.volume === volume);
 	}
+	/** Sections of the introduction of a volume. Most volumes have none. */
+	introOf(volume: number) {
+		return this.tree.intro.filter((section) => section.volume === volume);
+	}
 	bookName(id: number) {
 		return this.books.get(id)?.name ?? '';
 	}

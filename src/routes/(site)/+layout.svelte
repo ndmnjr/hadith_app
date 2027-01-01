@@ -25,7 +25,7 @@
 	const ROUTES: Record<string, RouteName> = {
 		'/(site)': 'home',
 		'/(site)/(reader)/read': 'read',
-		'/(site)/(reader)/intro/[section=id]': 'intro',
+		'/(site)/(reader)/intro/[volume=id]/[section=id]': 'intro',
 		'/(site)/search': 'search',
 		'/(site)/hadith-index': 'atraf',
 		'/(site)/narrators': 'rawis',

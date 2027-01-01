@@ -1,7 +1,6 @@
-import { error } from '@sveltejs/kit';
-import { contents } from '#lib/tree.svelte.ts';
+import { redirect } from '@sveltejs/kit';
 
-export async function load({ params, parent }) {
-	await parent();
-	if (params.section > contents.tree.intro.length) error(404);
+/** Links from when only the first volume had an introduction */
+export function load({ params }) {
+	redirect(308, `/intro/1/${params.section}`);
 }

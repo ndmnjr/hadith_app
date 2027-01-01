@@ -2,6 +2,7 @@
 export type TextType = 'main' | 'sub' | 'part' | 'h_main' | 'h_part';
 
 export interface IntroSection {
+	volume: number;
 	title: string;
 	html: string;
 }

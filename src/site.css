@@ -1199,11 +1199,17 @@ main.flip :is(#list, #foot, #print) {
 .intro-mark {
 	color: #007a94;
 }
+.intro-red {
+	color: #a30000;
+}
 [data-paper="dark"] .intro-accent {
 	color: #cf9df0;
 }
 [data-paper="dark"] .intro-mark {
 	color: #5fcbe2;
+}
+[data-paper="dark"] .intro-red {
+	color: #ff9c8f;
 }
 .intro-item {
 	padding-inline-start: 1em;

@@ -38,6 +38,8 @@ const SAME_LETTER: Record<string, string> = {
 	'﷿': 'عز وجل'
 };
 const MARK = /[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/;
+/** The text without tashkeel, to put a name inside a sentence: its last vowel would be wrong there */
+export const withoutMarks = (text: string) => text.replace(new RegExp(MARK, 'g'), '');
 const LETTER = /[\u0621-\u064Aﷺ﵁﵂﵃﵄]/;
 
 export interface Searchable {

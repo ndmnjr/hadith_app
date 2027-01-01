@@ -297,10 +297,10 @@
 		>
 		<p id="iNo" role="status">
 			<b>مقدمة الكتاب</b>
-			<span>{ar(turning.section)} من {ar(contents.tree.intro.length)}</span>
+			<span>{ar(turning.section)} من {ar(turning.sections.length)}</span>
 		</p>
 		<button id="iNext" onclick={() => turning.next.go()}
-			><span>{turning.isLastSection ? 'كتاب الإيمان' : 'التالي'}</span><Icon
+			><span>{turning.isLastSection ? turning.firstBook : 'التالي'}</span><Icon
 				name="forward"
 			/></button
 		>

@@ -14,7 +14,8 @@
 	let panel: HTMLElement;
 	let tree: HTMLElement;
 
-	const volume = $derived(ui.route === 'intro' ? 1 : reader.volume);
+	const volume = $derived(ui.route === 'intro' ? turning.volume : reader.volume);
+	const intro = $derived(contents.introOf(volume));
 	const all = $derived(contents.booksOf(volume));
 	const openBook = $derived(all.find((book) => book.id === reader.book?.id) ?? all[0]);
 	const pageNumber = $derived(query.trim() ? toNumber(query) : NaN);
@@ -82,14 +83,14 @@
 			if (event.key === 'Enter') tree.querySelector<HTMLElement>('details button')?.click();
 		}}
 	/>
-	{#if volume === 1}
+	{#if intro.length}
 		<details id="introT" open={ui.route === 'intro'}>
 			<summary>مقدمة الكتاب</summary>
 			<div>
-				{#each contents.tree.intro as section, i (i)}
+				{#each intro as section, i (i)}
 					<button
 						aria-current={ui.route === 'intro' && turning.section === i + 1}
-						onclick={() => turning.openSection(i + 1)}>{section.title}</button
+						onclick={() => turning.openSection(volume, i + 1)}>{section.title}</button
 					>
 				{/each}
 			</div>
