@@ -128,6 +128,12 @@ function runOf<T>(rows: T[], i: number, same: (a: T, b: T) => boolean): number {
 	return end - i;
 }
 
+/** Word reads one class of an element, so the bold words get a tag of their own */
+const boldTags = (html: string) =>
+	html.replace(/<span class="(\w+ )?said">([^<]*)<\/span>/g, (_, colour, words) =>
+		colour ? `<span class="${colour.trim()}"><b>${words}</b></span>` : `<b>${words}</b>`
+	);
+
 /** The index as the books print it: a table for each book, where a chapter and a number are written once */
 function indexHtml(rows: ExportRow[]): string {
 	const sameBook = (a: ExportRow, b: ExportRow) => a.volume === b.volume && a.book === b.book;
@@ -139,14 +145,14 @@ function indexHtml(rows: ExportRow[]): string {
 	for (let at = 0; at < rows.length; ) {
 		const book = rows.slice(at, at + runOf(rows, at, sameBook));
 		if (book[0].volume !== rows[at - 1]?.volume) html += `<h1>${escapeHtml(book[0].volume)}</h1>`;
-		html += `<h2>${escapeHtml(book[0].book)}</h2><table class="index">${head}<tbody>`;
+		html += `<h2>${escapeHtml(book[0].book)}</h2><table class="index" border="1">${head}<tbody>`;
 		const once = (i: number, same: typeof sameBook, text: string) =>
 			i && same(book[i - 1], book[i])
 				? ''
 				: `<td rowspan="${runOf(book, i, same)}">${escapeHtml(text)}</td>`;
 		book.forEach((row, i) => {
 			html += `<tr>${once(i, sameChapter, row.chapter)}${once(i, sameNumber, ar(row.no))}`;
-			html += `<td>${escapeHtml(row.narrator ?? '')}</td><td>${row.html}</td></tr>`;
+			html += `<td>${escapeHtml(row.narrator ?? '')}</td><td>${boldTags(row.html!)}</td></tr>`;
 		});
 		html += '</tbody></table>';
 		at += book.length;
@@ -184,7 +190,6 @@ function toHtml(rows: ExportRow[], fonts: string[] = []): string {
 		.index .ch{width:33%}
 		.index .nn{width:8%}
 		.index .nr{width:16%}
-		.said{font-weight:700}
 		.muslim{color:#${COLOURS.muslim}}
 		.bukhari{color:#${COLOURS.bukhari}}`;
 	return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${isIndex ? 'فهرس الأطراف' : TITLE}</title><style>${css}</style></head><body>${isIndex ? indexHtml(rows) : tableHtml(rows)}</body></html>`;
