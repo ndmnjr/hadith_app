@@ -198,7 +198,7 @@ export interface ExportRow {
 	narrator?: string;
 	no: number;
 	text: string;
-	/** Only in the index: what the text is, and its opening words in colour */
+	/** Only in the index: what the text is, and its opening words in colour and bold */
 	type?: TextType;
 	html?: string;
 	volume: string;

@@ -113,9 +113,18 @@ const openings = new WeakMap<Text, string>();
 function openingHtml(text: Text): string {
 	const known = openings.get(text);
 	if (known) return known;
+	const html = styledOpening(text, false);
+	openings.set(text, html);
+	return html;
+}
 
+/** With `bold`, the words of the Prophet have the class «said» too */
+function styledOpening(text: Text, bold: boolean): string {
+	const inside = (i: number) => (part: { from: number; to: number }) => i >= part.from && i < part.to;
 	const colourAt = (i: number) =>
-		text.colours.find(({ from, to }) => i >= from && i < to)?.name ?? '';
+		[text.colours.find(inside(i))?.name, bold && text.bold.some(inside(i)) && 'said']
+			.filter(Boolean)
+			.join(' ');
 	const places: { bare: string; colour: string }[] = [];
 	for (const match of text.plain.matchAll(/\S+/g)) {
 		const bare = bareText(match[0]);
@@ -150,9 +159,7 @@ function openingHtml(text: Text): string {
 		} else if (i) html += ' ';
 		html += escapeHtml(word);
 	});
-	html += open && '</span>';
-	openings.set(text, html);
-	return html;
+	return html + (open && '</span>');
 }
 
 const place = (text: Text) => ({
@@ -385,16 +392,21 @@ export async function exportRows(request: ExportRequest, filters: Filters): Prom
 			return find(library, request.query, filters).texts.map((text) =>
 				row(text, text.narrator?.name)
 			);
-		case 'index':
+		case 'index': {
+			const names = new Map<Text, string[]>();
+			for (const { name, texts } of library.narrators.values()) {
+				for (const text of texts) names.set(text, [...(names.get(text) ?? []), name]);
+			}
 			return [...library.texts.values()]
 				.filter(inScope(filters))
 				.filter(inIndex)
 				.map((text) => ({
-					...row(text),
+					...row(text, names.get(text)?.join('، ')),
 					type: text.type,
 					text: `${text.opening.replace(/\.$/, '')}…`,
-					html: `${openingHtml(text)}…`
+					html: `${styledOpening(text, true)}…`
 				}));
+		}
 		case 'narrators':
 			return request.ids.flatMap((id) => {
 				const narrator = library.narrators.get(id);
