@@ -1,4 +1,4 @@
-import { bareText, escapeHtml, searchable, type Searchable } from '../arabic.ts';
+import { bareText, escapeHtml, queryForms, searchable, type Searchable } from '../arabic.ts';
 import type {
 	ChapterHit,
 	ExportRow,
@@ -164,6 +164,10 @@ const place = (text: Text) => ({
 	chapter: text.chapter,
 	page: text.from
 });
+/** The first form of the query that a text holds */
+const formIn = (text: Text, forms: string[]) =>
+	forms.find((form) => text.search.bare.includes(form));
+
 const hit = (text: Text, query?: string): Hit => ({
 	...place(text),
 	html: snippet(text, query),
@@ -173,7 +177,9 @@ const opening = (text: Text): Hit => ({ ...place(text), html: openingHtml(text) 
 
 /* ---------- Search ---------- */
 
-function find(library: Library, query: string, filters: Filters) {
+function find(library: Library, asked: string, filters: Filters) {
+	const query = bareText(asked);
+	const forms = queryForms(asked);
 	const scope = inScope(filters);
 	const has = (named: { search: Searchable }) => named.search.bare.includes(query);
 	const books = [...library.books.values()].filter(
@@ -183,7 +189,7 @@ function find(library: Library, query: string, filters: Filters) {
 	);
 	const texts = [...library.texts.values()].filter(scope);
 	return {
-		texts: texts.filter(has),
+		texts: texts.filter((text) => formIn(text, forms)),
 		chapters: [
 			...(filters.chapters.length ? [] : books.filter(has)),
 			...books
@@ -216,8 +222,9 @@ export async function search(
 	page: number
 ): Promise<SearchResults> {
 	const bare = bareText(query);
+	const forms = queryForms(query);
 	const library = await getLibrary();
-	const found = find(library, bare, filters);
+	const found = find(library, query, filters);
 	const part = <T>(name: Exclude<SearchTab, 'all'>, rows: T[]): T[] =>
 		tab === 'all' ? rows.slice(0, FEW[name]) : tab === name ? pageOf(rows, page) : [];
 	return {
@@ -227,7 +234,7 @@ export async function search(
 			narrators: found.narrators.length,
 			benefits: found.benefits.length
 		},
-		texts: part('texts', found.texts).map((text) => hit(text, bare)),
+		texts: part('texts', found.texts).map((text) => hit(text, formIn(text, forms))),
 		chapters: part('chapters', found.chapters).map((row): ChapterHit => {
 			if ('volume' in row) return { book: row.id, html: markedName(row, bare) };
 			return {
@@ -373,7 +380,7 @@ export async function exportRows(request: ExportRequest, filters: Filters): Prom
 	});
 	switch (request.kind) {
 		case 'search':
-			return find(library, bareText(request.query), filters).texts.map((text) =>
+			return find(library, request.query, filters).texts.map((text) =>
 				row(text, text.narrator?.name)
 			);
 		case 'index':
