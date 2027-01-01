@@ -40,7 +40,7 @@ const SAME_LETTER: Record<string, string> = {
 const MARK = /[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/;
 /** The text without tashkeel, to put a name inside a sentence: its last vowel would be wrong there */
 export const withoutMarks = (text: string) => text.replace(new RegExp(MARK, 'g'), '');
-const LETTER = /[\u0621-\u064Aﷺ﵁﵂﵃﵄]/;
+const LETTER = /[\u0621-\u064Aﷺ﵀﵁﵂﵃﵄﵇﵈﵉]/;
 
 export interface Searchable {
 	/** Text without tashkeel or punctuation, and one shape for letters that are often interchanged */
@@ -85,6 +85,27 @@ const PHRASES: Record<string, string> = {
 export const PHRASE = /[\uFD40-\uFD4F\uFDFF]/;
 export const spellPhrases = (text: string) =>
 	text.replace(/[\uFD40-\uFD4F\uFDFF]/g, (sign) => PHRASES[sign] ?? sign);
+
+/** Each phrase as it is typed in a search, and its sign. The longest come first: عنهما before عنهم. */
+const SIGNS = Object.entries({ ...PHRASES, ﷺ: 'صلى الله عليه وسلم' })
+	.filter(([sign]) => LETTER.test(sign))
+	.map(([sign, phrase]) => ({ sign, phrase: bareText(phrase) }))
+	.sort((a, b) => b.phrase.length - a.phrase.length);
+
+/**
+ * What to look for in the hadiths: the query with its phrases as signs, and with them in words.
+ * The texts have the signs, but for a few where the words are written out.
+ */
+export function queryForms(query: string): string[] {
+	const bare = bareText(query).replace('عليه و سلم', 'عليه وسلم');
+	let signs = ` ${bare} `;
+	let words = bare;
+	for (const { sign, phrase } of SIGNS) {
+		signs = signs.replaceAll(` ${phrase} `, ` ${sign} `);
+		words = words.replaceAll(sign, phrase);
+	}
+	return [...new Set([signs.trim(), words])].filter(Boolean);
+}
 
 const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 export const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (char) => ENTITIES[char]);
