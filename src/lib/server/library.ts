@@ -264,6 +264,8 @@ function named(row: { id: number; name: string; name_tashkeel: string | null }):
 function textOf(row: HadithRow, book: number, volume: number): Text {
 	const html = cleanHtml(row.text_html);
 	const { plain, colours } = coloursOf(html);
+	// The print has the texts of the footnotes in red, and the database says so only by their type.
+	const red = [{ from: 0, to: plain.length, name: 'bukhari' }];
 	return {
 		id: row.id,
 		chapter: row.chapter_id,
@@ -278,7 +280,7 @@ function textOf(row: HadithRow, book: number, volume: number): Text {
 		longTakhreej: row.takhreej_full,
 		opening: row.taraf?.trim() || plain.split(' ').slice(0, 15).join(' '),
 		plain,
-		colours,
+		colours: row.type.startsWith('h_') ? red : colours,
 		search: searchable(plain),
 		benefits: []
 	};
