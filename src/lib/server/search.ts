@@ -109,7 +109,7 @@ function markedName({ name, search }: Named, query: string): string {
 
 const openings = new WeakMap<Text, string>();
 
-/** The opening words of a text. They skip some of its words, so each takes the colour of its own place. */
+/** The opening words of a text, in colour. They skip some of its words, so each takes the colour of its own place. */
 function openingHtml(text: Text): string {
 	const known = openings.get(text);
 	if (known) return known;
@@ -269,11 +269,13 @@ export async function search(
 /* ---------- Indexes ---------- */
 
 const isMain = (text: Text) => text.type === 'main' || text.type === 'h_main';
+/** The index has the hadiths and the narrations that follow them, without the parts of narrations */
+const inIndex = (text: Text) => isMain(text) || text.type === 'sub';
 
 export async function hadithIndex(filters: Filters, page: number): Promise<ListResults> {
 	const library = await getLibrary();
-	const rows = [...library.texts.values()].filter(inScope(filters)).filter(isMain);
-	return { total: rows.length, rows: pageOf(rows, page).map(opening) };
+	const rows = [...library.texts.values()].filter(inScope(filters)).filter(inIndex);
+	return { total: rows.length, main: rows.filter(isMain).length, rows: pageOf(rows, page).map(opening) };
 }
 
 export async function narratorNames(filters: Filters): Promise<NarratorName[]> {
@@ -355,7 +357,7 @@ export async function musnad(
 	};
 }
 
-/* ---------- Export: every result, with its whole text ---------- */
+/* ---------- Export: every result, with its whole text, or its opening words in the index ---------- */
 
 export type ExportRequest =
 	| { kind: 'search'; query: string }
@@ -386,8 +388,13 @@ export async function exportRows(request: ExportRequest, filters: Filters): Prom
 		case 'index':
 			return [...library.texts.values()]
 				.filter(inScope(filters))
-				.filter(isMain)
-				.map((text) => row(text));
+				.filter(inIndex)
+				.map((text) => ({
+					...row(text),
+					type: text.type,
+					text: `${text.opening.replace(/\.$/, '')}…`,
+					html: `${openingHtml(text)}…`
+				}));
 		case 'narrators':
 			return request.ids.flatMap((id) => {
 				const narrator = library.narrators.get(id);

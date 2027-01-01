@@ -64,7 +64,7 @@ function wordsOf({ type, html, takhreej }: ReaderText): Word[] {
 		const colour = small
 			? COLOURS.green
 			: isNote
-				? COLOURS.ink
+				? COLOURS.bukhari
 				: inside('.muslim')
 					? COLOURS.muslim
 					: inside('.bukhari')
