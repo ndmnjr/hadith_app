@@ -21,7 +21,7 @@
 
 <ToolPage
 	title="فهرس الأطراف"
-	intro="أول كل حديث وموضعه، وبعده الروايات التابعة له، ومعها أحاديث الحواشي."
+	intro="أول كل حديث وموضعه، وبعده رواياته، ومعها أحاديث الحواشي."
 	{tool}
 	{note}
 	exportUrl={tool.results?.total ? tool.url('export', { kind: 'index' }) : undefined}

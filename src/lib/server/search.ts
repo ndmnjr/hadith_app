@@ -276,12 +276,11 @@ export async function search(
 /* ---------- Indexes ---------- */
 
 const isMain = (text: Text) => text.type === 'main' || text.type === 'h_main';
-/** The index has the hadiths and the narrations that follow them, without the parts of narrations */
-const inIndex = (text: Text) => isMain(text) || text.type === 'sub';
+const isPart = (text: Text) => text.type === 'part' || text.type === 'h_part';
 
 export async function hadithIndex(filters: Filters, page: number): Promise<ListResults> {
 	const library = await getLibrary();
-	const rows = [...library.texts.values()].filter(inScope(filters)).filter(inIndex);
+	const rows = [...library.texts.values()].filter(inScope(filters));
 	return { total: rows.length, main: rows.filter(isMain).length, rows: pageOf(rows, page).map(opening) };
 }
 
@@ -399,9 +398,9 @@ export async function exportRows(request: ExportRequest, filters: Filters): Prom
 			}
 			return [...library.texts.values()]
 				.filter(inScope(filters))
-				.filter(inIndex)
 				.map((text) => ({
-					...row(text, names.get(text)?.join('، ')),
+					// A part of a narration has the narrator of the text it is from.
+					...row(text, (!isPart(text) && names.get(text)?.join('، ')) || '-'),
 					type: text.type,
 					text: `${text.opening.replace(/\.$/, '')}…`,
 					html: `${styledOpening(text, true)}…`
