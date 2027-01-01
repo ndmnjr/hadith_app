@@ -2,7 +2,7 @@ import { bareText, plainText, searchable, withoutBrackets, type Searchable } fro
 import type { Benefit, IntroSection, Recording, TextType, Tree } from '../types.ts';
 import { wordsOf } from '../words.ts';
 import { cleanHtml } from './clean-html.ts';
-import { from, selectAll } from './db.ts';
+import { selectAll } from './db.ts';
 import { fileUrl } from './files.ts';
 
 /** One reading of all the volumes is several megabytes, and Supabase limits what it sends in a month. */
@@ -123,15 +123,15 @@ async function load(): Promise<Library> {
 	const [bookRows, chapterRows, hadithRows, benefitRows, narratorRows, links, intro, reciters, recs] =
 		await Promise.all([
 			selectAll<BookRow>(
-				() => from('books', 'id, volume_id, name, name_tashkeel, order_index'),
+				(from) => from('books', 'id, volume_id, name, name_tashkeel, order_index'),
 				['id']
 			),
 			selectAll<ChapterRow>(
-				() => from('chapters', 'id, book_id, name, name_tashkeel, order_index, parent_id'),
+				(from) => from('chapters', 'id, book_id, name, name_tashkeel, order_index, parent_id'),
 				['id']
 			),
 			selectAll<HadithRow>(
-				() =>
+				(from) =>
 					from(
 						'hadith',
 						'id, chapter_id, hadith_number_int, hadith_number, type, text_html, start_page, end_page, takhreej, takhreej_full, taraf, order_index'
@@ -139,24 +139,24 @@ async function load(): Promise<Library> {
 				['id']
 			),
 			selectAll<{ hadith_id: number; quote: string | null; text: string }>(
-				() => from('hadith_fawaid', 'hadith_id, quote, text, order_index, id'),
+				(from) => from('hadith_fawaid', 'hadith_id, quote, text, order_index, id'),
 				['hadith_id', 'order_index', 'id']
 			),
 			getNarrators(),
 			selectAll<{ hadith_id: number; rawi_id: number }>(
-				() => from('hadith_rawi', 'hadith_id, rawi_id'),
+				(from) => from('hadith_rawi', 'hadith_id, rawi_id'),
 				['rawi_id', 'hadith_id']
 			),
 			selectAll<{ volume_id: number; title: string; text_html: string }>(
-				() => from('volume_intro_sections', 'volume_id, title, text_html, order_index'),
+				(from) => from('volume_intro_sections', 'volume_id, title, text_html, order_index'),
 				['volume_id', 'order_index']
 			),
-			selectAll<{ id: number; name: string }>(() => from('reciters', 'id, name, order_index'), [
+			selectAll<{ id: number; name: string }>((from) => from('reciters', 'id, name, order_index'), [
 				'order_index',
 				'id'
 			]),
 			selectAll<Omit<Recording, 'book' | 'reciter'> & { book_id: number; reciter_id: number }>(
-				() => from('recordings', 'id, reciter_id, book_id, url, duration, order_index'),
+				(from) => from('recordings', 'id, reciter_id, book_id, url, duration, order_index'),
 				['reciter_id', 'book_id', 'order_index', 'id']
 			)
 		]);
@@ -305,8 +305,8 @@ export function coloursOf(html: string): Pick<Text, 'plain' | 'colours'> {
 
 async function getNarrators(): Promise<Map<number, Narrator>> {
 	const [rows, aliases, bios] = await Promise.all([
-		selectAll<{ id: number; name: string }>(() => from('rawis', 'id, name'), ['id']),
-		selectAll<{ rawi_id: number; alias: string }>(() => from('rawi_aliases', 'id, rawi_id, alias'), [
+		selectAll<{ id: number; name: string }>((from) => from('rawis', 'id, name'), ['id']),
+		selectAll<{ rawi_id: number; alias: string }>((from) => from('rawi_aliases', 'id, rawi_id, alias'), [
 			'id'
 		]),
 		selectAll<{
@@ -315,7 +315,7 @@ async function getNarrators(): Promise<Map<number, Narrator>> {
 			death_text: string | null;
 			musnad_text: string | null;
 			source: string | null;
-		}>(() => from('rawi_bios', 'rawi_id, bio, death_text, musnad_text, source'), ['rawi_id'])
+		}>((from) => from('rawi_bios', 'rawi_id, bio, death_text, musnad_text, source'), ['rawi_id'])
 	]);
 	const bioOf = new Map(bios.map((bio) => [bio.rawi_id, bio]));
 	return new Map(

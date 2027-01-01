@@ -17,14 +17,23 @@ interface Query {
 	): PromiseLike<{ data: unknown[] | null; count: number | null; error: { message: string } | null }>;
 }
 
+type From = (table: string, columns: string) => ReturnType<ReturnType<typeof supabase.from>['select']>;
+
 /**
  * All rows of a query, however many they are.
  * `order` must single out every row, or a row could be repeated in the next page and another lost.
+ * Only the first page counts the rows: a count reads all of them, and the database cancels
+ * what takes it more than three seconds.
  */
-export async function selectAll<Row>(build: () => unknown, order: string[]): Promise<Row[]> {
-	const page = async (from: number) => {
-		const query = order.reduce((q, column) => q.order(column), build() as Query);
-		const { data, count, error } = await query.range(from, from + PAGE - 1);
+export async function selectAll<Row>(
+	build: (from: From) => unknown,
+	order: string[]
+): Promise<Row[]> {
+	const page = async (start: number) => {
+		const from: From = (table, columns) =>
+			supabase.from(table).select(columns, start ? {} : { count: 'exact' });
+		const query = order.reduce((q, column) => q.order(column), build(from) as Query);
+		const { data, count, error } = await query.range(start, start + PAGE - 1);
 		if (error) throw new Error(error.message);
 		return { rows: (data ?? []) as Row[], count: count ?? 0 };
 	};
@@ -34,7 +43,3 @@ export async function selectAll<Row>(build: () => unknown, order: string[]): Pro
 	);
 	return rows.concat(...rest.map((next) => next.rows));
 }
-
-/** `select` that also asks for the number of rows, which selectAll needs. */
-export const from = (table: string, columns: string) =>
-	supabase.from(table).select(columns, { count: 'exact' });
