@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { copyHadith, copyLink, toggleMark } from '#lib/actions.ts';
 	import { PHRASE, spellPhrases } from '#lib/arabic.ts';
+	import { showOnLockScreen } from '#lib/audio/lock-screen.svelte.ts';
 	import { player } from '#lib/audio/player.svelte.ts';
 	import { repeatPanel } from '#lib/audio/repeat-panel.svelte.ts';
 	import Dock from '#lib/components/Dock.svelte';
@@ -43,6 +44,7 @@
 	display.load();
 	marks.load();
 	player.start();
+	showOnLockScreen();
 	reader.start();
 	hifz.start();
 	player.onstop = () => (reader.following = true);
