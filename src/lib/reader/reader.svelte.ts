@@ -18,8 +18,10 @@ export interface Target {
 	chapter?: number;
 	/** Row of the hadith table */
 	text?: number;
+	/** Hadith number in a volume */
+	hadith?: number;
 	page?: number;
-	/** Volume of the page. Older addresses have none: they mean the first volume that has this page */
+	/** Volume of the page or the hadith number. Older addresses have none: they mean the first volume that has this page */
 	volume?: number;
 	/** For this time only: what the reader chose stays on the device */
 	view?: View;
@@ -206,10 +208,15 @@ class Reader {
 		const turn = (this.#opening += 1);
 		this.failed = false;
 		try {
-			const place = await this.#find(target);
+			const found = await this.#find(target);
 			if (turn !== this.#opening) return;
-			const index = await player.index(place.book);
+			const index = await player.index(found.book);
 			if (turn !== this.#opening) return;
+			const numbered =
+				found.hadith && index.book.texts.find(({ no, type }) => no === found.hadith && type === 'main');
+			const place = numbered
+				? { ...found, text: numbered.id, chapter: numbered.chapter }
+				: found;
 
 			this.closeTip();
 			if (target.view) this.view = target.view;
@@ -240,7 +247,11 @@ class Reader {
 		}
 		if (target.book && contents.books.has(target.book)) return { ...target, book: target.book };
 		const paged = [...contents.books.values()];
-		const { page, volume } = target;
+		const { page, volume, hadith } = target;
+		const numbered =
+			hadith &&
+			paged.find((book) => (!volume || book.volume === volume) && book.numbers.includes(hadith));
+		if (numbered) return { ...target, book: numbered.id };
 		const book =
 			page &&
 			paged.find(
