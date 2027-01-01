@@ -9,7 +9,6 @@ const PATH = 'audio/vol-3/reciter-1/book-28/001.mp3';
 test('a path and a full address give the same file', () => {
 	for (const file of [PATH, `${STORAGE}/${PATH}`]) {
 		assert.equal(addressIn(file, STORAGE, COPY), `${COPY}/${PATH}`);
-		assert.equal(addressIn(file, STORAGE, ''), `${STORAGE}/${PATH}`);
 	}
 });
 

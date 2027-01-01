@@ -31,7 +31,6 @@
 
 1. انسخ `.env.example` إلى `.env`.
 2. أضف `SUPABASE_URL` و`SUPABASE_ANON_KEY`. أما `SUPABASE_DB_URL` فتحتاجه سكربتات القاعدة فقط.
-   و`SHOW_UNFINISHED=true` يفتح المجلدات التي لم تكتمل، وبدونه تظهر «قريبًا».
 3. شغل:
 
 ```bash
@@ -100,8 +99,9 @@ node scripts/import-meanings.js --volume 1 --file glossary-vol1.json --review re
 ### الصوت والصور من Cloudflare R2
 
 `recordings.url` فيه رابط Supabase Storage كاملًا (المجلدان 1 و2)، أو المسار وحده للملفات التي في R2 فقط،
-مثل `audio/vol-3/reciter-1/book-28/001.mp3`. وإذا كان `FILES_URL` في `.env` قرأ الموقع الصوت وصور الصفحات منه
-بالمسارات نفسها، وبدونه يبقى على Supabase. رابط `r2.dev` للتجربة فقط، والموقع المنشور يحتاج دومينًا.
+مثل `audio/vol-3/reciter-1/book-28/001.mp3`. والموقع يقرأ الصوت وصور الصفحات
+كلها من R2 بالمسارات نفسها، وعنوانه مكتوب في `src/env.ts`. رابط `r2.dev` مؤقت لأن Cloudflare تحد سرعته، فإذا جاء الدومين
+يوضع مكانه. و`FILES_URL` في `.env` يغيّر العنوان على جهازك فقط.
 
 ```bash
 npm run copy:files
