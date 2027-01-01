@@ -2,19 +2,12 @@
 	import { ar } from '#lib/arabic.ts';
 	import HadithButtons from '#lib/components/HadithButtons.svelte';
 	import { contents } from '#lib/tree.svelte.ts';
-	import type { Hit, TextType } from '#lib/types.ts';
+	import type { Hit } from '#lib/types.ts';
 	import { ui } from '#lib/ui.svelte.ts';
 	import { volumeName } from '#lib/volumes.ts';
+	import { KINDS } from './kinds.ts';
 
 	let { hit }: { hit: Hit } = $props();
-
-	const KINDS: Record<TextType, string> = {
-		main: '',
-		sub: 'رواية تابعة',
-		part: 'جزء من رواية',
-		h_main: 'من الحاشية',
-		h_part: 'من الحاشية'
-	};
 </script>
 
 <div class="hit">

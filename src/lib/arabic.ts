@@ -21,6 +21,7 @@ export function count(
 	return `${ar(n)} ${n % 100 > 2 && n % 100 < 11 ? few : many}`;
 }
 export const NARRATORS: Forms = ['راوٍ واحد', 'راويان', 'رواة', 'راويًا'];
+export const NARRATIONS: Forms = ['رواية واحدة', 'روايتان', 'روايات', 'رواية'];
 export const IMAGES: Forms = ['صورة واحدة', 'صورتين', 'صور', 'صورة'];
 
 const SAME_LETTER: Record<string, string> = {

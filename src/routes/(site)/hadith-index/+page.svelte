@@ -1,23 +1,34 @@
 <script lang="ts">
-	import { count } from '#lib/arabic.ts';
+	import { count, NARRATIONS } from '#lib/arabic.ts';
 	import OpeningLine from '#lib/tools/OpeningLine.svelte';
 	import Pager from '#lib/tools/Pager.svelte';
 	import { indexTool as tool } from '#lib/tools/state.svelte.ts';
 	import ToolPage from '#lib/tools/ToolPage.svelte';
+
+	const note = $derived.by(() => {
+		if (!tool.results) return '';
+		const { total, main } = tool.results;
+		return [
+			main && count(main),
+			total > main && count(total - main, NARRATIONS)
+		]
+			.filter(Boolean)
+			.join(' و');
+	});
 
 	$effect(() => tool.load(tool.url('index', { page: tool.page })));
 </script>
 
 <ToolPage
 	title="فهرس الأطراف"
-	intro="أول كل حديث وموضعه، ومعها أحاديث الحواشي."
+	intro="أول كل حديث وموضعه، وبعده رواياته بألوانها، ومعها أحاديث الحواشي."
 	{tool}
-	note={tool.results ? count(tool.results.total) : ''}
+	{note}
 	exportUrl={tool.results?.total ? tool.url('export', { kind: 'index' }) : undefined}
 >
 	{#if tool.results}
 		{#each tool.results.rows as hit (hit.id)}
-			<OpeningLine {hit} />
+			<OpeningLine {hit} kind />
 		{:else}
 			<p class="no2">لا توجد أحاديث في هذا النطاق.</p>
 		{/each}

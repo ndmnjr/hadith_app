@@ -161,6 +161,8 @@ export interface SearchResults {
 
 export interface ListResults {
 	total: number;
+	/** How many of them are hadiths. The others are narrations and parts of them. */
+	main: number;
 	rows: Hit[];
 }
 
@@ -196,6 +198,9 @@ export interface ExportRow {
 	narrator?: string;
 	no: number;
 	text: string;
+	/** Only in the index: what the text is, and its opening words in colour */
+	type?: TextType;
+	html?: string;
 	volume: string;
 	book: string;
 	chapter: string;
