@@ -16,7 +16,8 @@
 			.join(' و');
 	});
 
-	$effect(() => tool.load(tool.url('index', { page: tool.page })));
+	const parts = $derived(tool.parts ? '' : 'no');
+	$effect(() => tool.load(tool.url('index', { page: tool.page, parts })));
 </script>
 
 <ToolPage
@@ -24,8 +25,19 @@
 	intro="أول كل حديث وموضعه، وبعده رواياته، ومعها أحاديث الحواشي."
 	{tool}
 	{note}
-	exportUrl={tool.results?.total ? tool.url('export', { kind: 'index' }) : undefined}
+	exportUrl={tool.results?.total ? tool.url('export', { kind: 'index', parts }) : undefined}
 >
+	{#snippet ask()}
+		<label class="sw"
+			>إظهار أجزاء الروايات<input
+				type="checkbox"
+				role="switch"
+				checked={tool.parts}
+				onchange={({ currentTarget }) => tool.showParts(currentTarget.checked)}
+			/></label
+		>
+	{/snippet}
+
 	{#if tool.results}
 		{#each tool.results.rows as hit (hit.id)}
 			<OpeningLine {hit} kind />
