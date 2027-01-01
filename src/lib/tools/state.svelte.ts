@@ -1,3 +1,4 @@
+import { musnadPageSize, pageAfter } from '../page-sizes.ts';
 import type {
 	ListResults,
 	MusnadResults,
@@ -6,6 +7,7 @@ import type {
 	SearchResults,
 	SearchTab
 } from '../types.ts';
+import { pageSize } from './page-size.svelte.ts';
 import { Tool } from './tool.svelte.ts';
 
 class SearchTool extends Tool<SearchResults> {
@@ -61,3 +63,21 @@ export const searchTool = new SearchTool();
 export const indexTool = new IndexTool();
 export const narratorsTool = new NarratorsTool();
 export const musnadTool = new MusnadTool();
+
+/** Changes how many results a page has. Every list stays at the first result of its open page. */
+export function setPageSize(size: number) {
+	const before = pageSize.value;
+	pageSize.value = size;
+	const after = (page: number) => pageAfter(page, before, size);
+	searchTool.page = after(searchTool.page);
+	indexTool.page = after(indexTool.page);
+	for (const [id, page] of Object.entries(narratorsTool.pages)) {
+		narratorsTool.pages[Number(id)] = after(page);
+	}
+	const hadiths = musnadTool.results?.hadiths ?? musnadTool.hadiths;
+	musnadTool.page = pageAfter(
+		musnadTool.page,
+		musnadPageSize(before, hadiths),
+		musnadPageSize(size, hadiths)
+	);
+}

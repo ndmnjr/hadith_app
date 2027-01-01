@@ -1,21 +1,38 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { ar, toNumber } from '#lib/arabic.ts';
-	import { toast } from '#lib/toast.svelte.ts';
+	import Icon from '#lib/components/Icon.svelte';
+	import { PAGE_SIZES } from '#lib/page-sizes.ts';
+	import { pageSize } from './page-size.svelte.ts';
+	import { setPageSize } from './state.svelte.ts';
 
 	interface Props {
 		page: number;
 		total: number;
-		/** Results in a page */
-		size?: number;
+		/** How many of what is counted are in a page of this size, when it is not hadiths */
+		sizeOf?: (size: number) => number;
 		/** What is counted, when it is not hadiths */
 		unit?: string;
+		sizeLabel?: string;
 		/** Element that the page scrolls to */
 		top?: string;
 		onpage: (page: number) => void;
 	}
-	let { page, total, size = 20, unit = '', top = '.bar2', onpage }: Props = $props();
+	let {
+		page,
+		total,
+		sizeOf = (size) => size,
+		unit = '',
+		sizeLabel = 'في الصفحة',
+		top = '.bar2',
+		onpage
+	}: Props = $props();
 
+	/** What is written in the box of the page number, until it is opened or left */
+	let typed = $state<string | null>(null);
+	let wrong = $state(false);
+
+	const size = $derived(sizeOf(pageSize.value));
 	const last = $derived(Math.ceil(total / size));
 	/** Page numbers, and null where some are left out */
 	const numbers = $derived.by(() => {
@@ -28,60 +45,112 @@
 		});
 	});
 
-	async function go(number: number) {
-		onpage(number);
+	function reset() {
+		typed = null;
+		wrong = false;
+	}
+	// A number that was not opened does not stay over other results.
+	$effect(() => {
+		void [page, total, size];
+		reset();
+	});
+
+	async function toTop() {
 		await tick();
 		const element = document.querySelector<HTMLElement>(top);
 		if (!element) return;
 		scrollTo(0, Math.max(0, scrollY + element.getBoundingClientRect().top - 80));
 		element.focus({ preventScroll: true });
 	}
+	function go(number: number) {
+		reset();
+		onpage(number);
+		void toTop();
+	}
 	function onsubmit(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
 		event.preventDefault();
-		const input = event.currentTarget.querySelector('input')!;
-		const number = toNumber(input.value);
-		if (Number.isInteger(number) && number >= 1 && number <= last) {
-			input.value = '';
-			void go(number);
-		} else {
-			toast.show(`اكتب رقمًا من ١ إلى ${ar(last)}.`);
-			input.select();
+		if (!typed?.trim()) return;
+		const number = toNumber(typed);
+		if (number === page) reset();
+		else if (Number.isInteger(number) && number >= 1 && number <= last) go(number);
+		else {
+			wrong = true;
+			event.currentTarget.querySelector('input')!.select();
 		}
 	}
 </script>
 
-{#if last > 1}
+{#if total > sizeOf(PAGE_SIZES[0])}
 	<nav class="pgr" aria-label="صفحات النتائج">
-		<button class="pv" disabled={page <= 1} onclick={() => go(page - 1)}>السابق</button>
-		<div>
-			{#each numbers as number, i (i)}
-				{#if number}
-					<button
-						aria-label="صفحة {ar(number)}"
-						aria-current={number === page ? 'page' : undefined}
-						onclick={() => go(number)}>{ar(number)}</button
-					>
-				{:else}<i>…</i>{/if}
-			{/each}
-		</div>
-		<button class="pv" disabled={page >= last} onclick={() => go(page + 1)}>التالي</button>
-		<p>
-			{unit}{ar((page - 1) * size + 1)} إلى {ar(Math.min(total, page * size))} من {ar(total)}
-		</p>
-		{#if last > 3}
-			<form class="pgo" novalidate {onsubmit}>
-				<label
-					>اذهب إلى صفحة <input
-						inputmode="numeric"
-						enterkeyhint="go"
-						autocomplete="off"
-						maxlength="4"
-						placeholder={ar(page)}
-						aria-label="رقم الصفحة، من ١ إلى {ar(last)}"
-					/></label
+		{#if last > 1}
+			<form novalidate {onsubmit}>
+				<button
+					type="button"
+					aria-label="السابق"
+					title="السابق"
+					disabled={page <= 1}
+					onclick={() => go(page - 1)}><Icon name="back" size={20} width={2.2} /></button
 				>
-				من {ar(last)} <button>اذهب</button>
+				{#each numbers as number, i (i)}
+					{#if number === page}
+						<span class="box">
+							<input
+								inputmode="numeric"
+								enterkeyhint="go"
+								autocomplete="off"
+								maxlength="4"
+								aria-label="رقم الصفحة، من ١ إلى {ar(last)}"
+								aria-invalid={wrong}
+								value={typed ?? ar(page)}
+								onfocus={(event) => event.currentTarget.select()}
+								oninput={(event) => {
+									typed = event.currentTarget.value;
+									wrong = false;
+								}}
+								onblur={() => {
+									if (!typed?.trim()) reset();
+								}}
+								onkeydown={(event) => {
+									if (event.key === 'Escape') reset();
+								}}
+							/>{#if typed?.trim() && toNumber(typed) !== page}<button class="ok">اذهب</button>{/if}
+						</span>
+					{:else if number}
+						<button type="button" aria-label="صفحة {ar(number)}" onclick={() => go(number)}
+							>{ar(number)}</button
+						>
+					{:else}<i>…</i>{/if}
+				{/each}
+				<button
+					type="button"
+					aria-label="التالي"
+					title="التالي"
+					disabled={page >= last}
+					onclick={() => go(page + 1)}><Icon name="forward" size={20} width={2.2} /></button
+				>
 			</form>
 		{/if}
+		<div class={['foot', { wrong }]}>
+			<p role="status">
+				{#if wrong}اكتب رقمًا من ١ إلى {ar(last)}.{:else}
+					{unit}{ar((page - 1) * size + 1)} إلى {ar(Math.min(total, page * size))} من {ar(total)}
+				{/if}
+			</p>
+			<label
+				>{sizeLabel}
+				<span
+					><select
+						value={pageSize.value}
+						onchange={(event) => {
+							setPageSize(Number(event.currentTarget.value));
+							void toTop();
+						}}
+					>
+						{#each PAGE_SIZES as offered (offered)}<option value={offered}>{ar(offered)}</option
+							>{/each}
+					</select><Icon name="down" size={16} width={2.4} /></span
+				></label
+			>
+		</div>
 	</nav>
 {/if}

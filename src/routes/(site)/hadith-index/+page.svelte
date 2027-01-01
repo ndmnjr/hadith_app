@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { count, NARRATIONS } from '#lib/arabic.ts';
 	import OpeningLine from '#lib/tools/OpeningLine.svelte';
+	import { pageSize } from '#lib/tools/page-size.svelte.ts';
 	import Pager from '#lib/tools/Pager.svelte';
 	import { indexTool as tool } from '#lib/tools/state.svelte.ts';
 	import ToolPage from '#lib/tools/ToolPage.svelte';
@@ -16,7 +17,7 @@
 			.join(' و');
 	});
 
-	$effect(() => tool.load(tool.url('index', { page: tool.page })));
+	$effect(() => tool.load(tool.url('index', { page: tool.page, size: pageSize.asked })));
 </script>
 
 <ToolPage

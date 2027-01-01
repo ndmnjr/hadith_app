@@ -4,6 +4,7 @@
 	import { bareText, count, NARRATORS } from '#lib/arabic.ts';
 	import HitCard from '#lib/tools/HitCard.svelte';
 	import NarratorSearch from '#lib/tools/NarratorSearch.svelte';
+	import { pageSize } from '#lib/tools/page-size.svelte.ts';
 	import Pager from '#lib/tools/Pager.svelte';
 	import { narratorsTool as tool } from '#lib/tools/state.svelte.ts';
 	import ToolPage from '#lib/tools/ToolPage.svelte';
@@ -21,7 +22,13 @@
 		chosen.length ? `/narrators?${chosen.map((id) => `id=${id}`).join('&')}` : '/narrators';
 
 	$effect(() =>
-		tool.load(tool.url('narrators', { id: ids, at: ids.map((id) => tool.pages[id] ?? 1) }))
+		tool.load(
+			tool.url('narrators', {
+				id: ids,
+				at: ids.map((id) => tool.pages[id] ?? 1),
+				size: ids.length ? pageSize.asked : ''
+			})
+		)
 	);
 
 	// The results of the page before stay until the new ones arrive, and the two kinds differ.
