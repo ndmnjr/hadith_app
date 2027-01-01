@@ -1453,6 +1453,11 @@ aside input {
 	border-top: 1px solid var(--line);
 	cursor: pointer;
 }
+.tool > header .sw {
+	border: 0;
+	gap: 12px;
+	width: fit-content;
+}
 .sw input,
 .row .chk input {
 	appearance: none;

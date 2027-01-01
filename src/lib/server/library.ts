@@ -25,6 +25,8 @@ export interface Text {
 	opening: string;
 	plain: string;
 	colours: { from: number; to: number; name: string }[];
+	/** Where the words of the Prophet are, which the print has in bold */
+	bold: { from: number; to: number }[];
 	search: Searchable;
 	benefits: Benefit[];
 	narrator?: Narrator;
@@ -263,7 +265,7 @@ function named(row: { id: number; name: string; name_tashkeel: string | null }):
 
 function textOf(row: HadithRow, book: number, volume: number): Text {
 	const html = cleanHtml(row.text_html);
-	const { plain, colours } = coloursOf(html);
+	const { plain, colours, bold } = coloursOf(html);
 	// The print has the texts of the footnotes in red, and the database says so only by their type.
 	const red = [{ from: 0, to: plain.length, name: 'bukhari' }];
 	return {
@@ -281,17 +283,21 @@ function textOf(row: HadithRow, book: number, volume: number): Text {
 		opening: row.taraf?.trim() || plain.split(' ').slice(0, 15).join(' '),
 		plain,
 		colours: row.type.startsWith('h_') ? red : colours,
+		bold,
 		search: searchable(plain),
 		benefits: []
 	};
 }
 
-/** The text without tags, and which parts of it are in the colours of al-Bukhari and Muslim. */
-export function coloursOf(html: string): Pick<Text, 'plain' | 'colours'> {
+/** The text without tags, and which parts of it are bold or in the colours of al-Bukhari and Muslim. */
+export function coloursOf(html: string): Pick<Text, 'plain' | 'colours' | 'bold'> {
 	let plain = '';
 	const colours: Text['colours'] = [];
+	const bold: Text['bold'] = [];
 	const open: string[] = [];
+	let inBold = 0;
 	for (const [piece] of html.matchAll(/<[^>]*>|[^<]+/g)) {
+		if (/^<\/?b>/.test(piece)) inBold += piece === '<b>' ? 1 : -1;
 		if (piece.startsWith('</')) open.pop();
 		else if (piece.startsWith('<')) {
 			open.push(/class="(muslim|bukhari)"/.exec(piece)?.[1] ?? open.at(-1) ?? '');
@@ -299,10 +305,11 @@ export function coloursOf(html: string): Pick<Text, 'plain' | 'colours'> {
 			const text = plainText(piece);
 			const name = open.at(-1);
 			if (name) colours.push({ from: plain.length, to: plain.length + text.length, name });
+			if (inBold > 0) bold.push({ from: plain.length, to: plain.length + text.length });
 			plain += text;
 		}
 	}
-	return { plain, colours };
+	return { plain, colours, bold };
 }
 
 async function getNarrators(): Promise<Map<number, Narrator>> {

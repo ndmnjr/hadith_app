@@ -30,6 +30,9 @@ const ranges = (url: URL, name: string) => fromRanges(url.searchParams.get(name)
 
 export const pageParam = (url: URL) => numbers(url, 'page')[0] ?? 1;
 
+/** The index leaves out the parts of narrations with ?parts=no */
+export const withParts = (url: URL) => url.searchParams.get('parts') !== 'no';
+
 export const filtersOf = (url: URL): Filters => ({
 	volumes: ranges(url, 'volume'),
 	books: ranges(url, 'book'),

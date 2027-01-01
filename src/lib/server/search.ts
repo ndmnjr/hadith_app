@@ -113,9 +113,18 @@ const openings = new WeakMap<Text, string>();
 function openingHtml(text: Text): string {
 	const known = openings.get(text);
 	if (known) return known;
+	const html = styledOpening(text, false);
+	openings.set(text, html);
+	return html;
+}
 
+/** With `bold`, the words of the Prophet have the class «said» too */
+function styledOpening(text: Text, bold: boolean): string {
+	const inside = (i: number) => (part: { from: number; to: number }) => i >= part.from && i < part.to;
 	const colourAt = (i: number) =>
-		text.colours.find(({ from, to }) => i >= from && i < to)?.name ?? '';
+		[text.colours.find(inside(i))?.name, bold && text.bold.some(inside(i)) && 'said']
+			.filter(Boolean)
+			.join(' ');
 	const places: { bare: string; colour: string }[] = [];
 	for (const match of text.plain.matchAll(/\S+/g)) {
 		const bare = bareText(match[0]);
@@ -150,9 +159,7 @@ function openingHtml(text: Text): string {
 		} else if (i) html += ' ';
 		html += escapeHtml(word);
 	});
-	html += open && '</span>';
-	openings.set(text, html);
-	return html;
+	return html + (open && '</span>');
 }
 
 const place = (text: Text) => ({
@@ -269,12 +276,17 @@ export async function search(
 /* ---------- Indexes ---------- */
 
 const isMain = (text: Text) => text.type === 'main' || text.type === 'h_main';
-/** The index has the hadiths and the narrations that follow them, without the parts of narrations */
-const inIndex = (text: Text) => isMain(text) || text.type === 'sub';
+const isPart = (text: Text) => text.type === 'part' || text.type === 'h_part';
 
-export async function hadithIndex(filters: Filters, page: number): Promise<ListResults> {
-	const library = await getLibrary();
-	const rows = [...library.texts.values()].filter(inScope(filters)).filter(inIndex);
+const indexTexts = (library: Library, filters: Filters, parts: boolean) =>
+	[...library.texts.values()].filter(inScope(filters)).filter((text) => parts || !isPart(text));
+
+export async function hadithIndex(
+	filters: Filters,
+	parts: boolean,
+	page: number
+): Promise<ListResults> {
+	const rows = indexTexts(await getLibrary(), filters, parts);
 	return { total: rows.length, main: rows.filter(isMain).length, rows: pageOf(rows, page).map(opening) };
 }
 
@@ -361,7 +373,7 @@ export async function musnad(
 
 export type ExportRequest =
 	| { kind: 'search'; query: string }
-	| { kind: 'index' }
+	| { kind: 'index'; parts: boolean }
 	| { kind: 'narrators'; ids: number[] }
 	| { kind: 'musnad'; hadiths: number };
 
@@ -385,16 +397,19 @@ export async function exportRows(request: ExportRequest, filters: Filters): Prom
 			return find(library, request.query, filters).texts.map((text) =>
 				row(text, text.narrator?.name)
 			);
-		case 'index':
-			return [...library.texts.values()]
-				.filter(inScope(filters))
-				.filter(inIndex)
-				.map((text) => ({
-					...row(text),
-					type: text.type,
-					text: `${text.opening.replace(/\.$/, '')}…`,
-					html: `${openingHtml(text)}…`
-				}));
+		case 'index': {
+			const names = new Map<Text, string[]>();
+			for (const { name, texts } of library.narrators.values()) {
+				for (const text of texts) names.set(text, [...(names.get(text) ?? []), name]);
+			}
+			return indexTexts(library, filters, request.parts).map((text) => ({
+				// A part of a narration has the narrator of the text it is from.
+				...row(text, (!isPart(text) && names.get(text)?.join('، ')) || '-'),
+				type: text.type,
+				text: `${text.opening.replace(/\.$/, '')}…`,
+				html: `${styledOpening(text, true)}…`
+			}));
+		}
 		case 'narrators':
 			return request.ids.flatMap((id) => {
 				const narrator = library.narrators.get(id);
