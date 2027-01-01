@@ -187,9 +187,9 @@ function toHtml(rows: ExportRow[], fonts: string[] = []): string {
 		.index{table-layout:fixed}
 		.index td,.index th{border-color:#000;text-align:center;vertical-align:middle;padding:2px 5px;line-height:1.7}
 		.index th{background:none}
-		.index .ch{width:33%}
+		.index .ch{width:24%}
 		.index .nn{width:8%}
-		.index .nr{width:16%}
+		.index .nr{width:15%}
 		.muslim{color:#${COLOURS.muslim}}
 		.bukhari{color:#${COLOURS.bukhari}}`;
 	return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${isIndex ? 'فهرس الأطراف' : TITLE}</title><style>${css}</style></head><body>${isIndex ? indexHtml(rows) : tableHtml(rows)}</body></html>`;
