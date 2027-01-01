@@ -1,8 +1,6 @@
 <script lang="ts">
-	import { openPlace } from '#lib/actions.ts';
 	import { ar, count, type Forms } from '#lib/arabic.ts';
 	import { flyOpen } from '#lib/fly-open.ts';
-	import { reader } from '#lib/reader/reader.svelte.ts';
 	import { startReading, turning } from '#lib/reader/turning.svelte.ts';
 	import { contents } from '#lib/tree.svelte.ts';
 	import { printedBooks, volumeName } from '#lib/volumes.ts';
@@ -38,9 +36,7 @@
 		event.preventDefault();
 		const spine = document.getElementById('shelf')!.children[picked] as HTMLElement;
 		flyOpen(spine, book, cover, () => {
-			if (volume === 1) return void startReading();
-			reader.usual();
-			void openPlace({ chapter: firstChapter(volume) });
+			void startReading(volume);
 		});
 	}
 </script>
@@ -76,8 +72,8 @@
 	{:else if isOpen(book.volumes[0])}
 		<div class="go2">
 			{@render link(book.volumes[0], 'افتح المجلد', 'go')}
-			{#if book.volumes[0] === 1 && contents.tree.intro.length}
-				<button onclick={() => turning.openSection(1)}>مقدمة الكتاب</button>
+			{#if contents.introOf(book.volumes[0]).length}
+				<button onclick={() => turning.openSection(book.volumes[0], 1)}>مقدمة الكتاب</button>
 			{/if}
 		</div>
 	{/if}

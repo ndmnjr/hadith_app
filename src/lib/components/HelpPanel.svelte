@@ -17,4 +17,4 @@
 	<dd>عنوان باب لم يبوّب به البخاري.</dd>
 </dl>
 <p class="cap">تراجم الرواة تجدها في <a href="/narrators">صفحة الرواة</a>.</p>
-<button class="lnk" onclick={() => turning.openSection(3)}>اقرأ المنهج كاملًا في المقدمة</button>
+<button class="lnk" onclick={() => turning.openSection(1, 3)}>اقرأ المنهج كاملًا في المقدمة</button>

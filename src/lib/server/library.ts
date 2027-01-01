@@ -161,9 +161,14 @@ async function load(): Promise<Library> {
 				() => from('hadith_rawi', 'hadith_id, rawi_id'),
 				['rawi_id', 'hadith_id']
 			),
-			selectAll<{ title: string; text_html: string }>(
-				() => from('volume_intro_sections', 'title, text_html, order_index').eq('volume_id', 1),
-				['order_index']
+			selectAll<{ volume_id: number; title: string; text_html: string }>(
+				() =>
+					fromOpen(
+						'volume_intro_sections',
+						'volume_id, title, text_html, order_index',
+						'volume_id'
+					),
+				['volume_id', 'order_index']
 			),
 			selectAll<{ id: number; name: string }>(() => from('reciters', 'id, name, order_index'), [
 				'order_index',
@@ -251,7 +256,13 @@ async function load(): Promise<Library> {
 		wordNumber,
 		tree: treeOf(
 			books,
-			intro.map(({ title, text_html }): IntroSection => ({ title, html: text_html })),
+			intro.map(
+				({ volume_id, title, text_html }): IntroSection => ({
+					volume: volume_id,
+					title,
+					html: text_html
+				})
+			),
 			reciters,
 			recs
 				.filter((row) => books.has(row.book_id))
