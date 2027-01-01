@@ -10,6 +10,7 @@
 			book: number('book'),
 			chapter: number('chapter'),
 			text: number('text'),
+			hadith: number('hadith'),
 			page: number('page'),
 			volume: number('volume'),
 			view: (searchParams.get('view') as View | null) ?? undefined

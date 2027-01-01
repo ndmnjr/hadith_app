@@ -18,7 +18,7 @@
 	const intro = $derived(contents.introOf(volume));
 	const all = $derived(contents.booksOf(volume));
 	const openBook = $derived(all.find((book) => book.id === reader.book?.id) ?? all[0]);
-	const pageNumber = $derived(query.trim() ? toNumber(query) : NaN);
+	const number = $derived(query.trim() ? toNumber(query) : NaN);
 	const name = $derived(bareText(query));
 	const has = (chapter: TreeChapter) => bareText(chapter.name).includes(name);
 	const books = $derived(
@@ -36,8 +36,9 @@
 			.filter((book) => book.chapters.length)
 	);
 	const pageBook = $derived(
-		all.find((book) => book.from && book.from <= pageNumber && book.to! >= pageNumber)
+		all.find((book) => book.from && book.from <= number && book.to! >= number)
 	);
+	const hadithBook = $derived(all.find((book) => book.numbers.includes(number)));
 	/** At a collective heading it is the first chapter under it */
 	const current = $derived(
 		ui.reading ? (contents.headings.get(reader.chapter)?.[0].id ?? reader.chapter) : 0
@@ -65,6 +66,10 @@
 		reader.usual();
 		void openPlace({ chapter });
 	}
+	function openHadith(hadith: number) {
+		reader.usual();
+		void openPlace({ hadith, volume });
+	}
 </script>
 
 <aside id="index" aria-label="الفهرس" bind:this={panel}>
@@ -75,7 +80,7 @@
 	<input
 		id="find1"
 		type="search"
-		placeholder="اسم باب أو رقم صفحة"
+		placeholder="اسم باب، أو رقم صفحة أو حديث"
 		aria-label="ابحث في الفهرس"
 		autocomplete="off"
 		bind:value={query}
@@ -97,20 +102,33 @@
 		</details>
 	{/if}
 	<div id="tree" bind:this={tree}>
-		{#if pageNumber}
-			{#if pageBook}
-				<details open>
-					<summary>{pageBook.name}</summary>
-					<div>
-						<button onclick={() => openPlace({ page: pageNumber, volume, view: reader.pageView })}
-							>افتح صفحة {ar(pageNumber)}</button
-						>
-					</div>
-				</details>
-			{:else if all[0]?.from}
-				<p>صفحات هذا الكتاب من {ar(all[0].from)} إلى {ar(all.at(-1)!.to!)}.</p>
-			{:else}
-				<p>هذا الكتاب بلا أرقام صفحات بعد.</p>
+		{#if number}
+			{#each new Set([pageBook, hadithBook]) as book (book?.id)}
+				{#if book}
+					<details open>
+						<summary>{book.name}</summary>
+						<div>
+							{#if book === pageBook}
+								<button onclick={() => openPlace({ page: number, volume, view: reader.pageView })}
+									>افتح صفحة {ar(number)}</button
+								>
+							{/if}
+							{#if book === hadithBook}
+								<button onclick={() => openHadith(number)}>افتح الحديث {ar(number)}</button>
+							{/if}
+						</div>
+					</details>
+				{/if}
+			{/each}
+			{#if !pageBook}
+				{#if all[0]?.from}
+					<p>صفحات هذا المجلد من {ar(all[0].from)} إلى {ar(all.at(-1)!.to!)}.</p>
+				{:else}
+					<p>هذا المجلد بلا أرقام صفحات بعد.</p>
+				{/if}
+			{/if}
+			{#if !hadithBook && all.length}
+				<p>أحاديث هذا المجلد من {ar(all[0].numbers[0])} إلى {ar(all.at(-1)!.numbers.at(-1)!)}.</p>
 			{/if}
 		{:else}
 			{#each books as book (book.id)}
