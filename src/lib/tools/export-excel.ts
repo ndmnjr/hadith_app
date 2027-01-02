@@ -1,5 +1,5 @@
 import { escapeHtml } from '../arabic.ts';
-import type { Table } from './export-table.ts';
+import { spansOf, type Table } from './export-table.ts';
 
 // The file is written here, because the library that reads and packs such files cannot write colours.
 
@@ -49,9 +49,12 @@ function sheet({ title, columns, rows }: Table, colours: Colours): string {
 			: `<c r="${letter(column)}${row}" s="${style}"/>`;
 	const end = letter(columns.length - 1);
 	const merged = [`A1:${end}1`];
+	const spans = spansOf(rows);
 	const body = rows.map((cells, i) => {
 		const at = i + 3;
-		const made = cells.map(({ text, html, span, look }, column) => {
+		const made = cells.map(({ text, html }, column) => {
+			const span = spans[i][column];
+			const { look } = columns[column];
 			if (span > 1) merged.push(`${letter(column)}${at}:${letter(column)}${at + span - 1}`);
 			const content = span ? (html ? runs(html, colours) : words(text)) : '';
 			return cell(at, column, LOOK[look!] ?? CELL, content);
@@ -80,6 +83,12 @@ export async function excelFile(table: Table, colours: Colours): Promise<Blob> {
 	for (const [name, xml] of Object.entries(files)) {
 		CFB.utils.cfb_add(zip, `/${name}`, new TextEncoder().encode(HEAD + xml));
 	}
-	const made = CFB.write(zip, { type: 'array', fileType: 'zip', compression: true });
-	return new Blob([new Uint8Array(made as ArrayBuffer)], { type: `${TYPE}.sheet` });
+	const made = CFB.write(zip, {
+		type: 'array',
+		fileType: 'zip',
+		compression: true
+	});
+	return new Blob([new Uint8Array(made as ArrayBuffer)], {
+		type: `${TYPE}.sheet`
+	});
 }
