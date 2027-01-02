@@ -5,7 +5,7 @@
 	import { toast } from '#lib/toast.svelte.ts';
 	import { exportResults, type FileType } from './export.ts';
 	import FiltersPanel from './FiltersPanel.svelte';
-	import { idsOf, levelsOf, type Tool } from './tool.svelte.ts';
+	import { idsOf, levelsOf, scopeOf, type Tool } from './tool.svelte.ts';
 
 	interface Props {
 		title: string;
@@ -15,11 +15,13 @@
 		note: string;
 		/** Address of all the results. Without it there is nothing to export. */
 		exportUrl?: string;
+		/** At the start of an exported file, with what was asked */
+		exportTitle?: string;
 		/** Under the title */
 		ask?: Snippet;
 		children: Snippet;
 	}
-	let { title, intro, tool, note, exportUrl, ask, children }: Props = $props();
+	let { title, intro, tool, note, exportUrl, exportTitle = title, ask, children }: Props = $props();
 
 	const FILES: FileType[] = ['Word', 'Excel', 'PDF'];
 	let menu = $state(false);
@@ -35,7 +37,7 @@
 	async function save(type: FileType) {
 		menu = false;
 		try {
-			await exportResults(exportUrl!, type);
+			await exportResults(exportUrl!, type, { title: exportTitle, scope: scopeOf(tool.applied) });
 		} catch (cause) {
 			console.error(cause);
 			toast.show(

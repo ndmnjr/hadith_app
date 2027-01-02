@@ -1,6 +1,6 @@
 import { escapeHtml } from '../arabic.ts';
 import type { Colours } from './export-excel.ts';
-import { spansOf, type Table } from './export-table.ts';
+import { spansOf, type Heading, type Table } from './export-table.ts';
 
 // A cell over two pages would show its words on one of them only. So the pages are divided here, and the
 // cells are joined inside each page: what goes on in the next page is written again there.
@@ -19,8 +19,6 @@ type Paper = 'Word' | 'PDF';
 
 /** An A4 page, in millimetres */
 const PAGE = { width: 210, height: 297, across: 10, down: 12 };
-/** Left beside the table, whose outer line is cut otherwise */
-const EDGE = 0.5;
 /** The width of a table in pixels, 96 to an inch */
 const TABLE = Math.floor(((PAGE.width - 2 * PAGE.across) / 25.4) * 96);
 /**
@@ -75,6 +73,7 @@ const headingsHtml = ({ headings = [] }: Section) =>
 export function writePages(
 	{ body }: Document,
 	paper: Paper,
+	{ title, scope }: Heading,
 	sections: Section[],
 	colours: Colours
 ): void {
@@ -91,10 +90,18 @@ export function writePages(
 	};
 
 	const pages: string[] = [];
-	let page = '';
+	const lines = scope.map((line) => `<p class="scope">${escapeHtml(line)}</p>`).join('');
+	const first = `<h1 class="name">${escapeHtml(title)}</h1>${lines}`;
+	let page = first;
 	const turn = () => {
 		pages.push(page);
 		page = '';
+	};
+	/** A text longer than the page is written a little smaller, or goes on in the next page */
+	const squeeze = (html: string) => {
+		const sizes = paper === 'PDF' ? [11.5, 11, 10.5, 10] : [];
+		const smaller = sizes.map((size) => `<div style="font-size:${size}pt">${html}</div>`);
+		return smaller.find(fits) ?? `<div class="long-text">${html}</div>`;
 	};
 	for (const section of sections) {
 		const { length } = section.table.rows;
@@ -108,26 +115,25 @@ export function writePages(
 			else
 				do count -= 1;
 				while (count && !fits(upTo(count)));
-			if (!count && page) {
+			if (!count && page && page !== first) {
 				turn();
 				continue;
 			}
-			// A text longer than a page goes on in the next one.
+			const long = !count;
 			count ||= 1;
-			page = upTo(count);
+			page = long ? squeeze(upTo(count)) : upTo(count);
 			at += count;
-			if (at < length) {
+			if (at < length || long) {
 				usual = count;
 				turn();
 			}
 		}
 	}
 	if (page) turn();
-	const next =
+	body.innerHTML =
 		paper === 'Word'
-			? '<p class="next" style="page-break-before:always">&nbsp;</p>'
-			: '<div class="next" style="break-after:page"></div>';
-	body.innerHTML = pages.join(next);
+			? pages.join('<p class="next" style="page-break-before:always">&nbsp;</p>')
+			: pages.map((html) => `<div class="page">${html}</div>`).join('');
 }
 
 export function documentHtml(
@@ -141,23 +147,30 @@ export function documentHtml(
 		({ name, url, weight }) =>
 			`@font-face{font-family:'${name}';src:url(${url}) format('woff2');font-weight:${weight}}`
 	);
-	const size = `size:${PAGE.width}mm ${PAGE.height}mm;margin:${PAGE.down}mm ${PAGE.across - EDGE}mm`;
+	const size = `size:${PAGE.width}mm ${PAGE.height}mm`;
+	const margin = `${PAGE.down}mm ${PAGE.across}mm`;
+	// The print window of a browser may be set to no margins, so a PDF has them inside its pages.
+	const pages =
+		paper === 'Word'
+			? `@page{${size};margin:${margin}}@page Section1{${size};margin:${margin}}.Section1{page:Section1}.next{margin:0;font-size:1pt;line-height:1pt}`
+			: `@page{${size};margin:0}.page{padding:${margin};-webkit-box-decoration-break:clone;box-decoration-break:clone}.page+.page{break-before:page}`;
 	const css = `
 		${fonts.join('')}
-		@page{${size}}
-		@page Section1{${size}}
-		.Section1{page:Section1}
-		body{margin:0 ${EDGE}mm;direction:rtl;font-family:'Kitab Phrases',Kitab,'Traditional Arabic','Times New Roman',serif;font-size:12pt;line-height:1.7}
+		${pages}
+		body{margin:0;direction:rtl;font-family:'Kitab Phrases',Kitab,'Traditional Arabic','Times New Roman',serif;font-size:12pt;line-height:1.7}
 		table{width:100%;border-collapse:collapse;table-layout:fixed}
 		td,th{border:1px solid #000;padding:3px 5px;text-align:center;vertical-align:middle;overflow-wrap:break-word}
 		tr{break-inside:avoid}
+		.long-text tr{break-inside:auto}
+		.long-text thead{display:table-row-group}
 		.results{print-color-adjust:exact}
 		.results .long{text-align:right}
 		.results .title{color:#fff;font-size:15pt}
 		h1,h2{text-align:center;margin:10px 0}
 		h1{font-size:22pt}
+		h1.name{font-size:24pt;line-height:1.3;margin:0 0 8px}
+		.scope{text-align:center;margin:0 0 6px;line-height:1.5}
 		h2{font-size:17pt}
-		.next{margin:0;font-size:1pt;line-height:1pt}
 		.muslim{color:#${colours.muslim}}
 		.bukhari{color:#${colours.bukhari}}
 		${paper === 'Word' ? 'td,th{line-height:21pt;mso-line-height-rule:exactly}.results .title{line-height:28pt}' : ''}`;

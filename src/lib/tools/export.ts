@@ -2,7 +2,13 @@ import { getJson } from '../api.ts';
 import type { ExportRow } from '../types.ts';
 import { excelFile, type Colours } from './export-excel.ts';
 import { documentHtml, writePages, type Face, type Section } from './export-paper.ts';
-import { indexTables, musnadTable, resultsTable, type Table } from './export-table.ts';
+import {
+	indexTables,
+	musnadTable,
+	resultsTable,
+	type Heading,
+	type Table
+} from './export-table.ts';
 
 export type FileType = 'Word' | 'Excel' | 'PDF';
 
@@ -15,29 +21,36 @@ const COLOURS: Colours = {
 };
 
 /** Saves every result to a file. A PDF is saved from the print window. */
-export async function exportResults(url: string, type: FileType) {
+export async function exportResults(url: string, type: FileType, heading: Heading) {
 	// Browsers open a window only while they handle the tap, before the results arrive.
 	const page = type === 'PDF' ? window.open('', '_blank') : null;
 	if (type === 'PDF' && !page) throw new Error('The window was blocked');
 	try {
 		const rows = await getJson<ExportRow[]>(url);
 		if (type === 'Excel') {
-			download(await excelFile(tableOf(rows, url), COLOURS), 'hadith-results.xlsx');
+			const file = await excelFile(heading, tableOf(rows, url), COLOURS);
+			download(file, `${nameOf(heading.title, rows, url)}.xlsx`);
 			return;
 		}
 		const sections = sectionsOf(rows, url);
-		if (type === 'Word') await saveWord(sections);
-		else await print(page!, sections);
+		const name = nameOf(heading.title, rows, url);
+		if (type === 'Word') await saveWord(name, heading, sections);
+		else await print(page!, name, heading, sections);
 	} catch (cause) {
 		page?.close();
 		throw cause;
 	}
 }
 
-/** The address of the results says what they are. */
+const kindOf = (address: string) => new URL(address, location.href).searchParams.get('kind')!;
+
+/** The name of a file. The musnad has many, so its name says which narrators it has. */
+const nameOf = (title: string, rows: ExportRow[], address: string) =>
+	kindOf(address) === 'musnad' ? tableOf(rows, address).title : title;
+
 function tableOf(rows: ExportRow[], address: string): Table {
 	const { searchParams } = new URL(address, location.href);
-	if (searchParams.get('kind') !== 'musnad') return resultsTable(rows);
+	if (kindOf(address) !== 'musnad') return resultsTable(rows);
 	const filtered = ['volume', 'book', 'chapter'].some((level) => searchParams.has(level));
 	return musnadTable(rows, Number(searchParams.get('hadiths')), filtered);
 }
@@ -51,22 +64,20 @@ function sectionsOf(rows: ExportRow[], address: string): Section[] {
 	}));
 }
 
-const titleOf = ([{ headings, table }]: Section[]) => (headings ? 'فهرس الأطراف' : table.title);
-
-async function saveWord(sections: Section[]) {
+async function saveWord(name: string, heading: Heading, sections: Section[]) {
 	// The pages are measured out of sight, because Word cannot write a name again on the next page.
 	const frame = document.createElement('iframe');
 	frame.style.cssText = 'position:fixed;left:-9999px;width:1000px;height:1000px;visibility:hidden';
 	document.body.append(frame);
 	try {
 		const made = frame.contentDocument!;
-		made.write(documentHtml('Word', titleOf(sections), COLOURS));
+		made.write(documentHtml('Word', name, COLOURS));
 		made.close();
-		writePages(made, 'Word', sections, COLOURS);
-		const html = documentHtml('Word', titleOf(sections), COLOURS, made.body.innerHTML);
+		writePages(made, 'Word', heading, sections, COLOURS);
+		const html = documentHtml('Word', name, COLOURS, made.body.innerHTML);
 		download(
 			new Blob(['\uFEFF', html], { type: 'application/msword;charset=utf-8' }),
-			'hadith-results.doc'
+			`${name}.doc`
 		);
 	} finally {
 		frame.remove();
@@ -82,7 +93,7 @@ function download(blob: Blob, name: string) {
 	URL.revokeObjectURL(url);
 }
 
-async function print(page: Window, sections: Section[]) {
+async function print(page: Window, name: string, heading: Heading, sections: Section[]) {
 	// The fonts go inside the page, and the lines are measured only after they are ready.
 	const faces = await Promise.all(
 		FONTS.map(async ({ file, ...font }): Promise<Face> => ({
@@ -90,10 +101,12 @@ async function print(page: Window, sections: Section[]) {
 			url: await dataUrl(file)
 		}))
 	);
-	page.document.write(documentHtml('PDF', titleOf(sections), COLOURS, '', faces));
+	page.document.write(documentHtml('PDF', name, COLOURS, '', faces));
 	page.document.close();
 	await Promise.all([...page.document.fonts].map((font) => font.load()));
-	writePages(page.document, 'PDF', sections, COLOURS);
+	writePages(page.document, 'PDF', heading, sections, COLOURS);
+	// The name that the browser gives to the file
+	page.document.title = name;
 	page.focus();
 	page.print();
 }

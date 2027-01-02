@@ -8,6 +8,12 @@ export interface Table {
 	columns: Pick<Column, 'name' | 'width' | 'share' | 'look'>[];
 	rows: Cell[][];
 }
+/** What a file starts with */
+export interface Heading {
+	title: string;
+	/** The filters that were chosen, one on each line */
+	scope: string[];
+}
 export interface Cell {
 	text: string;
 	/** The same text in colour */

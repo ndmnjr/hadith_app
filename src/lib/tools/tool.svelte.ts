@@ -1,4 +1,4 @@
-import { bareText } from '../arabic.ts';
+import { ar, bareText } from '../arabic.ts';
 import { getJson } from '../api.ts';
 import { toRanges } from '../ranges.ts';
 import { contents } from '../tree.svelte.ts';
@@ -21,6 +21,9 @@ export interface LevelOptions {
 	title: string;
 	options: Option[];
 }
+
+/** How many names of a filter are written in an exported file */
+const NAMED = 10;
 
 const NOTHING: Filters = { volumes: [], books: [], chapters: [] };
 
@@ -64,6 +67,18 @@ export function levelsOf({ volumes, books }: Filters): LevelOptions[] {
 /** What is really chosen: a collective heading has no texts of its own */
 export const idsOf = (options: Option[]) =>
 	options.filter((option) => !option.under).map((option) => option.id);
+
+/** The chosen filters in words, such as «المجلد: الجمع بين الصحيحين ١» */
+export const scopeOf = (filters: Filters) =>
+	levelsOf(filters)
+		.filter(({ level }) => filters[level].length)
+		.map(({ level, title, options }) => {
+			const chosen = options.filter(({ id }) => filters[level].includes(id));
+			if (chosen.length === idsOf(options).length) return `${title}: الكل`;
+			const names = chosen.slice(0, NAMED).map(({ name }) => name);
+			const others = chosen.length - names.length;
+			return `${title}: ${names.join('، ')}${others ? `، و${ar(others)} غيرها` : ''}`;
+		});
 
 /** Drops what no longer has a place in the lists, after a filter before it changed */
 function tidy(filters: Filters): Filters {

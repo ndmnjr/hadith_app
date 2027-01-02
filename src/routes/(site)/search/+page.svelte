@@ -78,6 +78,7 @@
 	title="البحث"
 	intro="في الأحاديث والأبواب والرواة والفوائد، بالتشكيل أو بدونه."
 	{tool}
+	exportTitle={`نتائج البحث عن «${query}»`}
 	note={enough ? `نتائج «${query}»` : ''}
 	exportUrl={results?.counts.texts && ['all', 'texts'].includes(tool.tab)
 		? tool.url('export', { kind: 'search', q: query })
