@@ -2493,6 +2493,9 @@ mark {
 	padding: 9px 8px;
 	border-top: 1px solid var(--line);
 }
+.ln.by {
+	grid-template-columns: 44px 150px minmax(0, 1fr) 190px;
+}
 .ln .tx {
 	font-size: 20px;
 	line-height: 1.8;
@@ -2800,7 +2803,18 @@ body:not([data-route="read"]) :is(#follow, #cancel, #msg) {
 	.ln {
 		grid-template-columns: 34px minmax(0, 1fr);
 	}
-	.pl {
+	.ln.by {
+		grid-template-columns: 34px minmax(0, 1fr);
+	}
+	.ln .nr {
+		color: var(--muted);
+		font-size: 15px;
+	}
+	.ln .nr.none {
+		display: none;
+	}
+	.pl,
+	.ln.by .tx {
 		grid-column: 2;
 	}
 	.pl i {

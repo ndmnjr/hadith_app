@@ -130,6 +130,8 @@ export interface Hit {
 	chapter: number;
 	page: number | null;
 	narrator?: { id: number; name: string };
+	/** Only in the index: their names in one line */
+	narrators?: string;
 }
 
 export interface ChapterHit {
@@ -161,7 +163,7 @@ export interface SearchResults {
 
 export interface ListResults {
 	total: number;
-	/** How many of them are hadiths. The others are narrations and parts of them. */
+	/** How many of them are main hadiths. The others follow them, or are parts of narrations. */
 	main: number;
 	rows: Hit[];
 }

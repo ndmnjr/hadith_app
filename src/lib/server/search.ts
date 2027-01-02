@@ -279,6 +279,9 @@ export async function search(
 const isMain = (text: Text) => text.type === 'main' || text.type === 'h_main';
 const isPart = (text: Text) => text.type === 'part' || text.type === 'h_part';
 
+/** A part of a narration has the narrator of the text it is from, so it has a dash */
+const narratorsOf = (text: Text) => (!isPart(text) && text.narrators.join('، ')) || '-';
+
 const indexTexts = (library: Library, filters: Filters, parts: boolean) =>
 	[...library.texts.values()].filter(inScope(filters)).filter((text) => parts || !isPart(text));
 
@@ -292,7 +295,7 @@ export async function hadithIndex(
 	return {
 		total: rows.length,
 		main: rows.filter(isMain).length,
-		rows: pageOf(rows, page, size).map(opening)
+		rows: pageOf(rows, page, size).map((text) => ({ ...opening(text), narrators: narratorsOf(text) }))
 	};
 }
 
@@ -402,19 +405,13 @@ export async function exportRows(request: ExportRequest, filters: Filters): Prom
 			return find(library, request.query, filters).texts.map((text) =>
 				row(text, text.narrator?.name)
 			);
-		case 'index': {
-			const names = new Map<Text, string[]>();
-			for (const { name, texts } of library.narrators.values()) {
-				for (const text of texts) names.set(text, [...(names.get(text) ?? []), name]);
-			}
+		case 'index':
 			return indexTexts(library, filters, request.parts).map((text) => ({
-				// A part of a narration has the narrator of the text it is from.
-				...row(text, (!isPart(text) && names.get(text)?.join('، ')) || '-'),
+				...row(text, narratorsOf(text)),
 				type: text.type,
 				text: `${text.opening.replace(/\.$/, '')}…`,
 				html: `${styledOpening(text, true)}…`
 			}));
-		}
 		case 'narrators':
 			return request.ids.flatMap((id) => {
 				const narrator = library.narrators.get(id);

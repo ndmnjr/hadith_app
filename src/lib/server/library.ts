@@ -30,6 +30,8 @@ export interface Text {
 	search: Searchable;
 	benefits: Benefit[];
 	narrator?: Narrator;
+	/** All of them, when a text has more than one */
+	narrators: string[];
 }
 
 export interface Named {
@@ -222,6 +224,7 @@ async function load(): Promise<Library> {
 		const narrator = narratorRows.get(rawi_id);
 		if (!text || !narrator) continue;
 		text.narrator = narrator;
+		text.narrators.push(narrator.name);
 		narrator.texts.push(text);
 	}
 	const place = new Map([...texts.keys()].map((id, i) => [id, i]));
@@ -285,7 +288,8 @@ function textOf(row: HadithRow, book: number, volume: number): Text {
 		colours: row.type.startsWith('h_') ? red : colours,
 		bold,
 		search: searchable(plain),
-		benefits: []
+		benefits: [],
+		narrators: []
 	};
 }
 
