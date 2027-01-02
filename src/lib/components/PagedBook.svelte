@@ -2,17 +2,16 @@
 	import { untrack } from 'svelte';
 	import { ar } from '#lib/arabic.ts';
 	import { reader, type View } from '#lib/reader/reader.svelte.ts';
-	import { hasShortSources } from '#lib/reader/text-html.ts';
 	import { turning } from '#lib/reader/turning.svelte.ts';
 	import { ui } from '#lib/ui.svelte.ts';
-	import LongTakhreej from './LongTakhreej.svelte';
 	import PrintedPage from './PrintedPage.svelte';
 	import ViewModes from './ViewModes.svelte';
 
-	const VIEWS: [View, string][] = [
-		['pages', 'صفحات رقمية'],
-		['print', 'صفحات مطبوعة'],
-		['books', 'عرض متصل']
+	/** The first word is left out where the row is narrow. */
+	const VIEWS: [View, string, string][] = [
+		['pages', 'صفحات', 'رقمية'],
+		['print', 'صفحات', 'مطبوعة'],
+		['books', 'عرض', 'متصل']
 	];
 
 	let title: HTMLElement;
@@ -31,9 +30,6 @@
 		});
 	});
 
-	const canShorten = $derived(
-		reader.view !== 'print' && hasShortSources(reader.book?.texts ?? [])
-	);
 	const pageName = $derived(reader.whole || !reader.page ? '' : `صفحة ${ar(reader.page)}`);
 
 	// A sideways swipe turns the page.
@@ -63,15 +59,13 @@
 >
 	<div class="view">
 		<div role="group" aria-label="طريقة العرض">
-			{#each VIEWS as [view, name] (view)}
+			{#each VIEWS as [view, kind, name] (view)}
 				<button aria-pressed={reader.view === view} onclick={() => reader.setView(view)}
-					>{name}</button
+					><span>{kind}&nbsp;</span>{name}</button
 				>
 			{/each}
 		</div>
 		<ViewModes />
-		{#if canShorten}<LongTakhreej />{/if}
-		<span id="pageTop">{pageName}</span>
 	</div>
 	<div class="leafy">
 		{#if reader.failed}

@@ -227,6 +227,7 @@ class Reader {
 			this.index = index;
 			await tick();
 			this.#landedAt = Date.now();
+			ui.away = false;
 			this.show();
 			if (word) player.cue(word);
 			this.#remember();
@@ -282,7 +283,7 @@ class Reader {
 		if (!this.whole) {
 			const word = asked && !isFirst ? this.index!.range('chapter', asked)[0] : null;
 			const name = this.elementOf(word);
-			scrollTo({ top: name ? scrollY + name.getBoundingClientRect().top - 120 : 0 });
+			scrollTo({ top: name ? scrollY + name.getBoundingClientRect().top - barHeight() - 20 : 0 });
 			return;
 		}
 		const head = page && !asked ? this.elementOf(this.index!.firstOn(page) ?? null) : null;
@@ -293,7 +294,7 @@ class Reader {
 		const name = [...document.querySelectorAll<HTMLElement>(HEAD)].find(
 			(element) => chapterOfHead(element) === chapter
 		);
-		scrollTo({ top: isFirst || !name ? 0 : scrollY + name.getBoundingClientRect().top - 80 });
+		scrollTo({ top: isFirst || !name ? 0 : scrollY + name.getBoundingClientRect().top - barHeight() - 20 });
 	}
 
 	async turn(direction: 1 | -1) {
@@ -369,6 +370,7 @@ class Reader {
 			await tick();
 			const top = this.elementOf(near)?.getBoundingClientRect().top ?? 0;
 			const start = near === index.range('chapter', index.book.chapters[0].id)[0] || this.firstPageOfBook;
+			this.#landedAt = Date.now();
 			scrollTo({ top: start && !player.playing ? 0 : scrollY + top - innerHeight * 0.3 });
 		}
 		if (player.playing) {
@@ -381,12 +383,15 @@ class Reader {
 		this.view = this.#chosen;
 	}
 
-	/** In the books view the current chapter is the one at the top of the screen. */
 	onscroll() {
-		if (!this.whole || !ui.reading || Date.now() - this.#landedAt < 300) return;
+		if (!ui.reading) return;
+		const landing = Date.now() - this.#landedAt < 300;
+		ui.onscroll(landing);
+		// In the books view the current chapter is the one at the top of the screen.
+		if (!this.whole || landing) return;
 		const heads = [...document.querySelectorAll<HTMLElement>(HEAD)];
 		if (!heads.length) return;
-		const head = heads.findLast((element) => element.getBoundingClientRect().top < 150) ?? heads[0];
+		const head = heads.findLast((element) => element.getBoundingClientRect().top < barHeight() + 40) ?? heads[0];
 		this.setChapter(chapterOfHead(head));
 	}
 	setChapter(chapter: number) {
@@ -452,7 +457,7 @@ class Reader {
 		const element = this.elementOf(word);
 		if (!element || ui.route !== 'read') return;
 		const { top, bottom } = element.getBoundingClientRect();
-		if (top >= 90 && bottom <= innerHeight - dockHeight() - 60) return;
+		if (top >= barHeight() + 10 && bottom <= innerHeight - dockHeight() - 60) return;
 		this.#scrollingUntil = Date.now() + 900;
 		scrollTo({ top: scrollY + top - innerHeight * 0.28, behavior: scrollBehavior() });
 	}
@@ -508,7 +513,7 @@ class Reader {
 		if (!words.length) return;
 		this.#wanted = 0;
 		const top = Math.min(...words.map((word) => word.getBoundingClientRect().top));
-		scrollTo({ top: Math.max(0, scrollY + top - 150) });
+		scrollTo({ top: Math.max(0, scrollY + top - barHeight() - 40) });
 		for (const word of words) word.classList.add('flash');
 		setTimeout(() => words.forEach((word) => word.classList.remove('flash')), 3000);
 	}

@@ -4,7 +4,6 @@
 	import {
 		benefitsHtml,
 		buttonsHtml,
-		hasShortSources,
 		isNote,
 		numberHtml,
 		sourcesOf
@@ -12,7 +11,6 @@
 	import { turning } from '#lib/reader/turning.svelte.ts';
 	import type { ReaderBook, ReaderText } from '#lib/types.ts';
 	import { volumeName } from '#lib/volumes.ts';
-	import LongTakhreej from './LongTakhreej.svelte';
 	import ViewModes from './ViewModes.svelte';
 
 	/** A volume that has no page numbers or audio yet: the whole book, with footnotes after each chapter */
@@ -56,7 +54,6 @@
 	<div class="view">
 		<span>{volumeName(book.volume)}</span>
 		<ViewModes />
-		{#if hasShortSources(book.texts)}<LongTakhreej />{/if}
 	</div>
 	<div class="leafy">
 		<h1>{book.name}</h1>

@@ -14,6 +14,7 @@ export const icons = {
 	down: { d: 'M6 9l6 6 6-6' },
 	forward: { d: 'M15 5l-7 7 7 7' },
 	close: { d: 'M4.8 4.8l14.4 14.4M19.2 4.8L4.8 19.2', width: 2.4 },
+	notes: { d: 'M4 5h16M4 10h10M4 15h3M10 15h10M4 20h3M10 20h6' },
 	hide: { d: 'M3 5h18M3 12h5M12 12h2M18 12h3M3 19h9M16 19h5', width: 2 },
 	focus: { d: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', width: 2 },
 	download: { d: 'M12 3v12M7 10l5 5 5-5M4 20h16', width: 2 },

@@ -16,7 +16,7 @@ export type RouteName =
 	| 'about';
 
 export type Side = 'index' | 'study';
-export type Popup = 'display' | 'help' | 'menu' | 'marks';
+export type Popup = 'display' | 'help' | 'menu' | 'marks' | 'notes';
 export type DockPanel = 'speed' | 'repeat' | 'reciter';
 
 /** Which panels are open. The index and the benefits are columns on a wide screen and drawers on a small one. */
@@ -35,6 +35,9 @@ class Ui {
 	moreAudio = $state(false);
 	/** Only the text and the audio */
 	focus = $state(false);
+	/** The bar and the row of buttons under it are out of sight, while the reader goes down the text */
+	away = $state(false);
+	#scrolled = 0;
 	/** The filters cover the page on a phone */
 	filters = $state(false);
 	/** Text shown in the window of the whole hadith, and whether its benefits are open */
@@ -88,6 +91,15 @@ class Ui {
 		this.popup = this.panel = null;
 		if (!this.wide.current) this.index = this.study = false;
 	}
+	/** Going down hides the bars, and going up a little brings them back. After a jump of the site they are shown. */
+	onscroll(jumped: boolean) {
+		const end = document.documentElement.scrollHeight - innerHeight;
+		const y = Math.max(0, Math.min(scrollY, end));
+		const moved = y - this.#scrolled;
+		if (Math.abs(moved) < 6 && !jumped) return;
+		this.#scrolled = y;
+		this.away = !jumped && !this.popup && moved > 0 && y > 90;
+	}
 	setFocus(on: boolean) {
 		if (on === this.focus) return;
 		keepPlace(() => {
@@ -124,4 +136,7 @@ export const scrollBehavior = (): ScrollBehavior =>
 
 /** Height of the audio bar at the bottom of the page */
 export const dockHeight = () => document.getElementById('dock')?.offsetHeight ?? 0;
-export const barHeight = () => document.getElementById('bar')?.offsetHeight ?? 60;
+/** Height of the bar at the top, with the row of buttons that stays under it in the reader */
+export const barHeight = () =>
+	(document.getElementById('bar')?.offsetHeight ?? 60) +
+	(document.querySelector<HTMLElement>('.view')?.offsetHeight ?? 0);
