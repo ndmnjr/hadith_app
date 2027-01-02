@@ -1,14 +1,17 @@
 <script lang="ts">
 	import { ar, count, NARRATORS } from '#lib/arabic.ts';
+	import { musnadPageSize } from '#lib/page-sizes.ts';
 	import OpeningLine from '#lib/tools/OpeningLine.svelte';
+	import { pageSize } from '#lib/tools/page-size.svelte.ts';
 	import Pager from '#lib/tools/Pager.svelte';
 	import { musnadTool as tool } from '#lib/tools/state.svelte.ts';
 	import ToolPage from '#lib/tools/ToolPage.svelte';
 
-	/** About this many hadiths in a page. The hadiths of a narrator are not split over two. */
-	const PAGE_SIZE = 20;
-
-	$effect(() => tool.load(tool.url('musnad', { hadiths: tool.hadiths, page: tool.page })));
+	$effect(() =>
+		tool.load(
+			tool.url('musnad', { hadiths: tool.hadiths, page: tool.page, size: pageSize.asked })
+		)
+	);
 	const results = $derived(tool.results);
 	const most = $derived(Math.max(...(results?.bars.map((bar) => bar.narrators) ?? [])));
 </script>
@@ -52,7 +55,8 @@
 		<Pager
 			page={tool.page}
 			total={results.total}
-			size={Math.max(1, Math.floor(PAGE_SIZE / results.hadiths))}
+			sizeOf={(size) => musnadPageSize(size, results.hadiths)}
+			sizeLabel="الأحاديث في الصفحة"
 			unit="الرواة "
 			onpage={(number) => (tool.page = number)}
 		/>

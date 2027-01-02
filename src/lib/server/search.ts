@@ -1,4 +1,5 @@
 import { bareText, escapeHtml, queryForms, searchable, type Searchable } from '../arabic.ts';
+import { musnadPageSize, PAGE_SIZE } from '../page-sizes.ts';
 import type {
 	ChapterHit,
 	ExportRow,
@@ -15,7 +16,6 @@ import type {
 import { volumeName } from '../volumes.ts';
 import { getLibrary, type Chapter, type Library, type Named, type Narrator, type Text } from './library.ts';
 
-export const PAGE_SIZE = 20;
 /** How many of each kind are shown together, before one kind is chosen */
 const FEW: Record<Exclude<SearchTab, 'all'>, number> = {
 	narrators: 3,
@@ -29,7 +29,7 @@ const inScope = (filters: Filters) => (text: Pick<Text, 'volume' | 'book' | 'cha
 	(!filters.books.length || filters.books.includes(text.book)) &&
 	(!filters.chapters.length || filters.chapters.includes(text.chapter));
 
-const pageOf = <T>(rows: T[], page: number, size = PAGE_SIZE) =>
+const pageOf = <T>(rows: T[], page: number, size: number) =>
 	rows.slice((page - 1) * size, page * size);
 
 /* ---------- Pieces of text for the lists ---------- */
@@ -226,14 +226,15 @@ export async function search(
 	query: string,
 	filters: Filters,
 	tab: SearchTab,
-	page: number
+	page: number,
+	size: number
 ): Promise<SearchResults> {
 	const bare = bareText(query);
 	const forms = queryForms(query);
 	const library = await getLibrary();
 	const found = find(library, query, filters);
 	const part = <T>(name: Exclude<SearchTab, 'all'>, rows: T[]): T[] =>
-		tab === 'all' ? rows.slice(0, FEW[name]) : tab === name ? pageOf(rows, page) : [];
+		tab === 'all' ? rows.slice(0, FEW[name]) : tab === name ? pageOf(rows, page, size) : [];
 	return {
 		counts: {
 			texts: found.texts.length,
@@ -286,13 +287,14 @@ const indexTexts = (library: Library, filters: Filters, parts: boolean) =>
 export async function hadithIndex(
 	filters: Filters,
 	parts: boolean,
-	page: number
+	page: number,
+	size: number
 ): Promise<ListResults> {
 	const rows = indexTexts(await getLibrary(), filters, parts);
 	return {
 		total: rows.length,
 		parts: rows.filter(isPart).length,
-		rows: pageOf(rows, page).map((text) => ({ ...opening(text), narrators: narratorsOf(text) }))
+		rows: pageOf(rows, page, size).map((text) => ({ ...opening(text), narrators: narratorsOf(text) }))
 	};
 }
 
@@ -322,7 +324,8 @@ export async function suggestNarrators(query: string) {
 
 export async function narratorResults(
 	narrators: { id: number; page: number }[],
-	filters: Filters
+	filters: Filters,
+	size: number
 ): Promise<NarratorResults[]> {
 	const library = await getLibrary();
 	return narrators.flatMap(({ id, page }) => {
@@ -333,7 +336,7 @@ export async function narratorResults(
 		return {
 			...{ id, name, aliases, bio, death, musnad, source },
 			total: rows.length,
-			rows: pageOf(rows, page).map((text) => hit(text))
+			rows: pageOf(rows, page, size).map((text) => hit(text))
 		};
 	});
 }
@@ -350,13 +353,11 @@ const musnadGroups = (library: Library, filters: Filters) => {
 	return groups;
 };
 
-/** About twenty hadiths in a page, without splitting the hadiths of a narrator over two pages */
-export const musnadPageSize = (hadiths: number) => Math.max(1, Math.floor(PAGE_SIZE / hadiths));
-
 export async function musnad(
 	filters: Filters,
 	hadiths: number,
-	page: number
+	page: number,
+	size: number
 ): Promise<MusnadResults> {
 	const groups = musnadGroups(await getLibrary(), filters);
 	const counts = [...groups.keys()].sort((a, b) => a - b);
@@ -366,11 +367,11 @@ export async function musnad(
 		bars: counts.map((count) => ({ hadiths: count, narrators: groups.get(count)!.length })),
 		hadiths: chosen,
 		total: group.length,
-		narrators: pageOf(group, page, musnadPageSize(chosen)).map(({ narrator, texts }) => ({
+		narrators: pageOf(group, page, musnadPageSize(size, chosen)).map(({ narrator, texts }) => ({
 			id: narrator.id,
 			name: narrator.name,
 			count: texts.length,
-			rows: texts.slice(0, PAGE_SIZE).map(opening)
+			rows: texts.slice(0, Math.max(size, PAGE_SIZE)).map(opening)
 		}))
 	};
 }
