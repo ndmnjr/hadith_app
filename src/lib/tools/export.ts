@@ -2,7 +2,13 @@ import { getJson } from '../api.ts';
 import type { ExportRow } from '../types.ts';
 import { excelFile, type Colours } from './export-excel.ts';
 import { documentHtml, writePages, type Face, type Section } from './export-paper.ts';
-import { indexTables, musnadTable, resultsTable, type Table } from './export-table.ts';
+import {
+	indexTables,
+	musnadTable,
+	resultsTable,
+	type Heading,
+	type Table
+} from './export-table.ts';
 
 export type FileType = 'Word' | 'Excel' | 'PDF';
 
@@ -15,20 +21,19 @@ const COLOURS: Colours = {
 };
 
 /** Saves every result to a file. A PDF is saved from the print window. */
-export async function exportResults(url: string, type: FileType) {
+export async function exportResults(url: string, type: FileType, heading: Heading) {
 	// Browsers open a window only while they handle the tap, before the results arrive.
 	const page = type === 'PDF' ? window.open('', '_blank') : null;
 	if (type === 'PDF' && !page) throw new Error('The window was blocked');
 	try {
 		const rows = await getJson<ExportRow[]>(url);
-		const heading = HEADINGS[kindOf(url)];
 		if (type === 'Excel') {
 			const file = await excelFile(heading, tableOf(rows, url), COLOURS);
-			download(file, `${nameOf(heading, rows, url)}.xlsx`);
+			download(file, `${nameOf(heading.title, rows, url)}.xlsx`);
 			return;
 		}
 		const sections = sectionsOf(rows, url);
-		const name = nameOf(heading, rows, url);
+		const name = nameOf(heading.title, rows, url);
 		if (type === 'Word') await saveWord(name, heading, sections);
 		else await print(page!, name, heading, sections);
 	} catch (cause) {
@@ -37,18 +42,11 @@ export async function exportResults(url: string, type: FileType) {
 	}
 }
 
-/** At the start of a file, by what the address of the results says they are */
-const HEADINGS: Record<string, string> = {
-	search: 'نتائج البحث',
-	index: 'فهرس الأطراف',
-	narrators: 'أحاديث الرواة',
-	musnad: 'مسند الرواة'
-};
 const kindOf = (address: string) => new URL(address, location.href).searchParams.get('kind')!;
 
 /** The name of a file. The musnad has many, so its name says which narrators it has. */
-const nameOf = (heading: string, rows: ExportRow[], address: string) =>
-	kindOf(address) === 'musnad' ? tableOf(rows, address).title : heading;
+const nameOf = (title: string, rows: ExportRow[], address: string) =>
+	kindOf(address) === 'musnad' ? tableOf(rows, address).title : title;
 
 function tableOf(rows: ExportRow[], address: string): Table {
 	const { searchParams } = new URL(address, location.href);
@@ -66,7 +64,7 @@ function sectionsOf(rows: ExportRow[], address: string): Section[] {
 	}));
 }
 
-async function saveWord(name: string, heading: string, sections: Section[]) {
+async function saveWord(name: string, heading: Heading, sections: Section[]) {
 	// The pages are measured out of sight, because Word cannot write a name again on the next page.
 	const frame = document.createElement('iframe');
 	frame.style.cssText = 'position:fixed;left:-9999px;width:1000px;height:1000px;visibility:hidden';
@@ -95,7 +93,7 @@ function download(blob: Blob, name: string) {
 	URL.revokeObjectURL(url);
 }
 
-async function print(page: Window, name: string, heading: string, sections: Section[]) {
+async function print(page: Window, name: string, heading: Heading, sections: Section[]) {
 	// The fonts go inside the page, and the lines are measured only after they are ready.
 	const faces = await Promise.all(
 		FONTS.map(async ({ file, ...font }): Promise<Face> => ({

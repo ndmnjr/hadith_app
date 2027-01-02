@@ -49,6 +49,11 @@
 			: names
 	);
 	const total = $derived(chosen?.reduce((sum, narrator) => sum + narrator.total, 0) ?? 0);
+	const exportTitle = $derived.by(() => {
+		if (!chosen) return undefined;
+		const named = chosen.map(({ name }) => name).join('، ');
+		return `${chosen.length > 1 ? 'أحاديث الرواة' : 'أحاديث الراوي'} «${named}»`;
+	});
 	const shorten = (bio: string) => `${bio.slice(0, bio.lastIndexOf(' ', 380))}…`;
 </script>
 
@@ -56,6 +61,7 @@
 	title="البحث في الرواة"
 	intro="اختر راويًا أو أكثر لترى الترجمة والأحاديث."
 	{tool}
+	{exportTitle}
 	note={chosen ? count(total) : names ? `${count(names.length, NARRATORS)} في هذا النطاق` : ''}
 	exportUrl={total ? tool.url('export', { kind: 'narrators', id: ids }) : undefined}
 >

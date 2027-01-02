@@ -1,6 +1,6 @@
 import { escapeHtml } from '../arabic.ts';
 import type { Colours } from './export-excel.ts';
-import { spansOf, type Table } from './export-table.ts';
+import { spansOf, type Heading, type Table } from './export-table.ts';
 
 // A cell over two pages would show its words on one of them only. So the pages are divided here, and the
 // cells are joined inside each page: what goes on in the next page is written again there.
@@ -73,7 +73,7 @@ const headingsHtml = ({ headings = [] }: Section) =>
 export function writePages(
 	{ body }: Document,
 	paper: Paper,
-	heading: string,
+	{ title, scope }: Heading,
 	sections: Section[],
 	colours: Colours
 ): void {
@@ -90,11 +90,18 @@ export function writePages(
 	};
 
 	const pages: string[] = [];
-	const first = `<h1 class="name">${escapeHtml(heading)}</h1>`;
+	const lines = scope.map((line) => `<p class="scope">${escapeHtml(line)}</p>`).join('');
+	const first = `<h1 class="name">${escapeHtml(title)}</h1>${lines}`;
 	let page = first;
-	const turn = (long = false) => {
-		pages.push(long ? `<div class="long-text">${page}</div>` : page);
+	const turn = () => {
+		pages.push(page);
 		page = '';
+	};
+	/** A text longer than the page is written a little smaller, or goes on in the next page */
+	const squeeze = (html: string) => {
+		const sizes = paper === 'PDF' ? [11.5, 11, 10.5, 10] : [];
+		const smaller = sizes.map((size) => `<div style="font-size:${size}pt">${html}</div>`);
+		return smaller.find(fits) ?? `<div class="long-text">${html}</div>`;
 	};
 	for (const section of sections) {
 		const { length } = section.table.rows;
@@ -112,14 +119,13 @@ export function writePages(
 				turn();
 				continue;
 			}
-			// A text longer than the page goes on in the next one.
 			const long = !count;
 			count ||= 1;
-			page = upTo(count);
+			page = long ? squeeze(upTo(count)) : upTo(count);
 			at += count;
 			if (at < length || long) {
 				usual = count;
-				turn(long);
+				turn();
 			}
 		}
 	}
@@ -156,12 +162,14 @@ export function documentHtml(
 		td,th{border:1px solid #000;padding:3px 5px;text-align:center;vertical-align:middle;overflow-wrap:break-word}
 		tr{break-inside:avoid}
 		.long-text tr{break-inside:auto}
+		.long-text thead{display:table-row-group}
 		.results{print-color-adjust:exact}
 		.results .long{text-align:right}
 		.results .title{color:#fff;font-size:15pt}
 		h1,h2{text-align:center;margin:10px 0}
 		h1{font-size:22pt}
 		h1.name{font-size:24pt;line-height:1.3;margin:0 0 8px}
+		.scope{text-align:center;margin:0 0 6px;line-height:1.5}
 		h2{font-size:17pt}
 		.muslim{color:#${colours.muslim}}
 		.bukhari{color:#${colours.bukhari}}
