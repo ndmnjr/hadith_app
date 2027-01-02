@@ -4373,6 +4373,10 @@ aside {
 .nt {
 	position: relative;
 }
+.view > .md,
+.md > * {
+	flex: none;
+}
 .nt-menu {
 	position: absolute;
 	top: calc(100% + 8px);
@@ -4392,12 +4396,17 @@ aside {
 	padding: 0 6px;
 	min-height: 44px;
 }
-@container (max-width: 639.9px) {
+@container (max-width: 679.9px) {
 	.view button > span {
 		display: none;
 	}
+	.view .md > button,
+	.nt > button {
+		gap: 6px;
+		padding: 0 9px;
+	}
 }
-@container (max-width: 479.9px) {
+@container (max-width: 509.9px) {
 	.view > div:first-child {
 		flex: 1;
 	}
