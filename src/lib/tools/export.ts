@@ -23,9 +23,12 @@ export async function exportResults(url: string, type: FileType) {
 		const rows = await getJson<ExportRow[]>(url);
 		const table = tableOf(rows, url, type === 'Excel' ? 'sheet' : 'paper');
 		if (type === 'Excel') download(await excelFile(table, COLOURS), 'hadith-results.xlsx');
-		// The index is printed as in the books.
-		else if (type === 'Word') saveWord(rows[0]?.html ? rows : table);
-		else await print(page!, rows[0]?.html ? rows : table);
+		else {
+			// The index is printed as in the books.
+			const content = rows[0]?.type ? rows : table;
+			if (type === 'Word') saveWord(content);
+			else await print(page!, content);
+		}
 	} catch (cause) {
 		page?.close();
 		throw cause;
@@ -131,11 +134,11 @@ function tableHtml({ title, columns, rows, group = rows.length }: Table): string
 	const head = columns.map(({ name }) => `<th${HEAD}>${name}</th>`).join('');
 	const made = rows.map((cells) => {
 		const shown = cells.filter(({ span }) => span);
-		const html = shown.map(
-			({ text, span, look }) =>
-				`<td${span > 1 ? ` rowspan="${span}"` : ''}${LOOK[look!] ?? ''}>${escapeHtml(text)}</td>`
+		const written = shown.map(
+			({ text, html, span, look }) =>
+				`<td${span > 1 ? ` rowspan="${span}"` : ''}${LOOK[look!] ?? ''}>${html ? boldTags(html) : escapeHtml(text)}</td>`
 		);
-		return `<tr>${html.join('')}</tr>`;
+		return `<tr>${written.join('')}</tr>`;
 	});
 	let body = '';
 	for (let at = 0; at < made.length; at += group) {

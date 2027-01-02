@@ -156,7 +156,12 @@ export function musnadTable(
 				text: (row) => nameAfter('باب', row.chapter),
 				key: (row, i) => joined(book(row, i), row.chapter)
 			},
-			{ name: 'طرف الحديث', width: 50, text: (row) => row.text },
+			{
+				name: 'طرف الحديث',
+				width: 50,
+				text: (row) => row.text,
+				html: (row) => row.html
+			},
 			{ name: 'الكتاب', width: 18, text: (row) => nameAfter('كتاب', row.book), key: book },
 			{ name: 'المجلد', width: 22, text: (row) => row.volume, key: volume },
 			{ name: 'الصفحة', width: 9, text: (row) => (row.page ? ar(row.page) : '') }
