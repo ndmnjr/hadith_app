@@ -19,8 +19,6 @@ type Paper = 'Word' | 'PDF';
 
 /** An A4 page, in millimetres */
 const PAGE = { width: 210, height: 297, across: 10, down: 12 };
-/** Left beside the table, whose outer line is cut otherwise */
-const EDGE = 0.5;
 /** The width of a table in pixels, 96 to an inch */
 const TABLE = Math.floor(((PAGE.width - 2 * PAGE.across) / 25.4) * 96);
 /**
@@ -123,11 +121,10 @@ export function writePages(
 		}
 	}
 	if (page) turn();
-	const next =
+	body.innerHTML =
 		paper === 'Word'
-			? '<p class="next" style="page-break-before:always">&nbsp;</p>'
-			: '<div class="next" style="break-after:page"></div>';
-	body.innerHTML = pages.join(next);
+			? pages.join('<p class="next" style="page-break-before:always">&nbsp;</p>')
+			: pages.map((html) => `<div class="page">${html}</div>`).join('');
 }
 
 export function documentHtml(
@@ -141,13 +138,17 @@ export function documentHtml(
 		({ name, url, weight }) =>
 			`@font-face{font-family:'${name}';src:url(${url}) format('woff2');font-weight:${weight}}`
 	);
-	const size = `size:${PAGE.width}mm ${PAGE.height}mm;margin:${PAGE.down}mm ${PAGE.across - EDGE}mm`;
+	const size = `size:${PAGE.width}mm ${PAGE.height}mm`;
+	const margin = `${PAGE.down}mm ${PAGE.across}mm`;
+	// The print window of a browser may be set to no margins, so a PDF has them inside its pages.
+	const pages =
+		paper === 'Word'
+			? `@page Section1{${size};margin:${margin}}.Section1{page:Section1}.next{margin:0;font-size:1pt;line-height:1pt}`
+			: `@page{${size};margin:0}.page{padding:${margin};-webkit-box-decoration-break:clone;box-decoration-break:clone}.page+.page{break-before:page}`;
 	const css = `
 		${fonts.join('')}
-		@page{${size}}
-		@page Section1{${size}}
-		.Section1{page:Section1}
-		body{margin:0 ${EDGE}mm;direction:rtl;font-family:'Kitab Phrases',Kitab,'Traditional Arabic','Times New Roman',serif;font-size:12pt;line-height:1.7}
+		${pages}
+		body{margin:0;direction:rtl;font-family:'Kitab Phrases',Kitab,'Traditional Arabic','Times New Roman',serif;font-size:12pt;line-height:1.7}
 		table{width:100%;border-collapse:collapse;table-layout:fixed}
 		td,th{border:1px solid #000;padding:3px 5px;text-align:center;vertical-align:middle;overflow-wrap:break-word}
 		tr{break-inside:avoid}
@@ -157,7 +158,6 @@ export function documentHtml(
 		h1,h2{text-align:center;margin:10px 0}
 		h1{font-size:22pt}
 		h2{font-size:17pt}
-		.next{margin:0;font-size:1pt;line-height:1pt}
 		.muslim{color:#${colours.muslim}}
 		.bukhari{color:#${colours.bukhari}}
 		${paper === 'Word' ? 'td,th{line-height:21pt;mso-line-height-rule:exactly}.results .title{line-height:28pt}' : ''}`;

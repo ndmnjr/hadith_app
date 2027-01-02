@@ -22,7 +22,8 @@ export async function exportResults(url: string, type: FileType) {
 	try {
 		const rows = await getJson<ExportRow[]>(url);
 		if (type === 'Excel') {
-			download(await excelFile(tableOf(rows, url), COLOURS), 'hadith-results.xlsx');
+			const table = tableOf(rows, url);
+			download(await excelFile(table, COLOURS), `${table.title}.xlsx`);
 			return;
 		}
 		const sections = sectionsOf(rows, url);
@@ -66,7 +67,7 @@ async function saveWord(sections: Section[]) {
 		const html = documentHtml('Word', titleOf(sections), COLOURS, made.body.innerHTML);
 		download(
 			new Blob(['\uFEFF', html], { type: 'application/msword;charset=utf-8' }),
-			'hadith-results.doc'
+			`${titleOf(sections)}.doc`
 		);
 	} finally {
 		frame.remove();
@@ -94,6 +95,8 @@ async function print(page: Window, sections: Section[]) {
 	page.document.close();
 	await Promise.all([...page.document.fonts].map((font) => font.load()));
 	writePages(page.document, 'PDF', sections, COLOURS);
+	// The name that the browser gives to the file
+	page.document.title = titleOf(sections);
 	page.focus();
 	page.print();
 }
