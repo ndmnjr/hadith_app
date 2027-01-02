@@ -10,6 +10,8 @@ const PACKAGE = 'http://schemas.openxmlformats.org/package/2006';
 const TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
 
 /** Places in the list of cell styles below */
+/** Of the whole file */
+const NAME = 6;
 const TITLE = 1;
 const HEADING = 2;
 const CELL = 3;
@@ -24,7 +26,7 @@ const styles = ({ title, head }: Colours) => {
 	const line = (name: string) => `<${name} style="thin"><color rgb="FF000000"/></${name}>`;
 	const style = (font: number, filled: number, side = 'center') =>
 		`<xf fontId="${font}" fillId="${filled}" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${side}" vertical="center" wrapText="1" readingOrder="2"/></xf>`;
-	return `<styleSheet xmlns="${MAIN}"><fonts count="3"><font><sz val="12"/><name val="Calibri"/></font><font><b/><sz val="16"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="12"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fill(title)}${fill(head)}</fills><borders count="2"><border/><border>${['left', 'right', 'top', 'bottom'].map(line).join('')}</border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="6"><xf/>${style(1, 2)}${style(2, 3)}${style(0, 0)}${style(0, 3)}${style(0, 0, 'right')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+	return `<styleSheet xmlns="${MAIN}"><fonts count="4"><font><sz val="12"/><name val="Calibri"/></font><font><b/><sz val="16"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="12"/><name val="Calibri"/></font><font><b/><sz val="22"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fill(title)}${fill(head)}</fills><borders count="2"><border/><border>${['left', 'right', 'top', 'bottom'].map(line).join('')}</border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="7"><xf/>${style(1, 2)}${style(2, 3)}${style(0, 0)}${style(0, 3)}${style(0, 0, 'right')}<xf fontId="3" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" readingOrder="2"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 };
 
 const words = (text: string) => `<t xml:space="preserve">${escapeHtml(text)}</t>`;
@@ -42,16 +44,16 @@ function runs(html: string, colours: Colours): string {
 
 const letter = (column: number) => String.fromCharCode(65 + column);
 
-function sheet({ title, columns, rows }: Table, colours: Colours): string {
+function sheet(heading: string, { title, columns, rows }: Table, colours: Colours): string {
 	const cell = (row: number, column: number, style: number, content = '') =>
 		content
 			? `<c r="${letter(column)}${row}" s="${style}" t="inlineStr"><is>${content}</is></c>`
 			: `<c r="${letter(column)}${row}" s="${style}"/>`;
 	const end = letter(columns.length - 1);
-	const merged = [`A1:${end}1`];
+	const merged = [`A1:${end}1`, `A2:${end}2`];
 	const spans = spansOf(rows);
 	const body = rows.map((cells, i) => {
-		const at = i + 3;
+		const at = i + 4;
 		const made = cells.map(({ text, html }, column) => {
 			const span = spans[i][column];
 			const { look } = columns[column];
@@ -61,23 +63,23 @@ function sheet({ title, columns, rows }: Table, colours: Colours): string {
 		});
 		return `<row r="${at}">${made.join('')}</row>`;
 	});
-	const first = columns.map((_, i) => cell(1, i, TITLE, i ? '' : words(title))).join('');
-	const second = columns.map(({ name }, i) => cell(2, i, HEADING, words(name))).join('');
+	const first = columns.map((_, i) => cell(2, i, TITLE, i ? '' : words(title))).join('');
+	const second = columns.map(({ name }, i) => cell(3, i, HEADING, words(name))).join('');
 	const widths = columns.map(
 		({ width }, i) => `<col min="${i + 1}" max="${i + 1}" width="${width}" customWidth="1"/>`
 	);
-	return `<worksheet xmlns="${MAIN}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.join('')}</cols><sheetData><row r="1" ht="30" customHeight="1">${first}</row><row r="2">${second}</row>${body.join('')}</sheetData><mergeCells count="${merged.length}">${merged.map((ref) => `<mergeCell ref="${ref}"/>`).join('')}</mergeCells><pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/></worksheet>`;
+	return `<worksheet xmlns="${MAIN}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.join('')}</cols><sheetData><row r="1" ht="42" customHeight="1">${cell(1, 0, NAME, words(heading))}</row><row r="2" ht="30" customHeight="1">${first}</row><row r="3">${second}</row>${body.join('')}</sheetData><mergeCells count="${merged.length}">${merged.map((ref) => `<mergeCell ref="${ref}"/>`).join('')}</mergeCells><pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/></worksheet>`;
 }
 
-export async function excelFile(table: Table, colours: Colours): Promise<Blob> {
+export async function excelFile(heading: string, table: Table, colours: Colours): Promise<Blob> {
 	const { CFB } = await import('xlsx');
 	const files = {
 		'[Content_Types].xml': `<Types xmlns="${PACKAGE}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${TYPE}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${TYPE}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${TYPE}.styles+xml"/></Types>`,
 		'_rels/.rels': `<Relationships xmlns="${PACKAGE}/relationships"><Relationship Id="rId1" Type="${OFFICE}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-		'xl/workbook.xml': `<workbook xmlns="${MAIN}" xmlns:r="${OFFICE}"><bookViews><workbookView/></bookViews><sheets><sheet name="النتائج" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'النتائج'!$1:$2</definedName></definedNames></workbook>`,
+		'xl/workbook.xml': `<workbook xmlns="${MAIN}" xmlns:r="${OFFICE}"><bookViews><workbookView/></bookViews><sheets><sheet name="النتائج" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'النتائج'!$2:$3</definedName></definedNames></workbook>`,
 		'xl/_rels/workbook.xml.rels': `<Relationships xmlns="${PACKAGE}/relationships"><Relationship Id="rId1" Type="${OFFICE}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${OFFICE}/styles" Target="styles.xml"/></Relationships>`,
 		'xl/styles.xml': styles(colours),
-		'xl/worksheets/sheet1.xml': sheet(table, colours)
+		'xl/worksheets/sheet1.xml': sheet(heading, table, colours)
 	};
 	const zip = CFB.utils.cfb_new({ root: 'R' } as never);
 	for (const [name, xml] of Object.entries(files)) {

@@ -21,24 +21,38 @@ export async function exportResults(url: string, type: FileType) {
 	if (type === 'PDF' && !page) throw new Error('The window was blocked');
 	try {
 		const rows = await getJson<ExportRow[]>(url);
+		const heading = HEADINGS[kindOf(url)];
 		if (type === 'Excel') {
-			const table = tableOf(rows, url);
-			download(await excelFile(table, COLOURS), `${table.title}.xlsx`);
+			const file = await excelFile(heading, tableOf(rows, url), COLOURS);
+			download(file, `${nameOf(heading, rows, url)}.xlsx`);
 			return;
 		}
 		const sections = sectionsOf(rows, url);
-		if (type === 'Word') await saveWord(sections);
-		else await print(page!, sections);
+		const name = nameOf(heading, rows, url);
+		if (type === 'Word') await saveWord(name, heading, sections);
+		else await print(page!, name, heading, sections);
 	} catch (cause) {
 		page?.close();
 		throw cause;
 	}
 }
 
-/** The address of the results says what they are. */
+/** At the start of a file, by what the address of the results says they are */
+const HEADINGS: Record<string, string> = {
+	search: 'نتائج البحث',
+	index: 'فهرس الأطراف',
+	narrators: 'أحاديث الرواة',
+	musnad: 'مسند الرواة'
+};
+const kindOf = (address: string) => new URL(address, location.href).searchParams.get('kind')!;
+
+/** The name of a file. The musnad has many, so its name says which narrators it has. */
+const nameOf = (heading: string, rows: ExportRow[], address: string) =>
+	kindOf(address) === 'musnad' ? tableOf(rows, address).title : heading;
+
 function tableOf(rows: ExportRow[], address: string): Table {
 	const { searchParams } = new URL(address, location.href);
-	if (searchParams.get('kind') !== 'musnad') return resultsTable(rows);
+	if (kindOf(address) !== 'musnad') return resultsTable(rows);
 	const filtered = ['volume', 'book', 'chapter'].some((level) => searchParams.has(level));
 	return musnadTable(rows, Number(searchParams.get('hadiths')), filtered);
 }
@@ -52,22 +66,20 @@ function sectionsOf(rows: ExportRow[], address: string): Section[] {
 	}));
 }
 
-const titleOf = ([{ headings, table }]: Section[]) => (headings ? 'فهرس الأطراف' : table.title);
-
-async function saveWord(sections: Section[]) {
+async function saveWord(name: string, heading: string, sections: Section[]) {
 	// The pages are measured out of sight, because Word cannot write a name again on the next page.
 	const frame = document.createElement('iframe');
 	frame.style.cssText = 'position:fixed;left:-9999px;width:1000px;height:1000px;visibility:hidden';
 	document.body.append(frame);
 	try {
 		const made = frame.contentDocument!;
-		made.write(documentHtml('Word', titleOf(sections), COLOURS));
+		made.write(documentHtml('Word', name, COLOURS));
 		made.close();
-		writePages(made, 'Word', sections, COLOURS);
-		const html = documentHtml('Word', titleOf(sections), COLOURS, made.body.innerHTML);
+		writePages(made, 'Word', heading, sections, COLOURS);
+		const html = documentHtml('Word', name, COLOURS, made.body.innerHTML);
 		download(
 			new Blob(['\uFEFF', html], { type: 'application/msword;charset=utf-8' }),
-			`${titleOf(sections)}.doc`
+			`${name}.doc`
 		);
 	} finally {
 		frame.remove();
@@ -83,7 +95,7 @@ function download(blob: Blob, name: string) {
 	URL.revokeObjectURL(url);
 }
 
-async function print(page: Window, sections: Section[]) {
+async function print(page: Window, name: string, heading: string, sections: Section[]) {
 	// The fonts go inside the page, and the lines are measured only after they are ready.
 	const faces = await Promise.all(
 		FONTS.map(async ({ file, ...font }): Promise<Face> => ({
@@ -91,12 +103,12 @@ async function print(page: Window, sections: Section[]) {
 			url: await dataUrl(file)
 		}))
 	);
-	page.document.write(documentHtml('PDF', titleOf(sections), COLOURS, '', faces));
+	page.document.write(documentHtml('PDF', name, COLOURS, '', faces));
 	page.document.close();
 	await Promise.all([...page.document.fonts].map((font) => font.load()));
-	writePages(page.document, 'PDF', sections, COLOURS);
+	writePages(page.document, 'PDF', heading, sections, COLOURS);
 	// The name that the browser gives to the file
-	page.document.title = titleOf(sections);
+	page.document.title = name;
 	page.focus();
 	page.print();
 }

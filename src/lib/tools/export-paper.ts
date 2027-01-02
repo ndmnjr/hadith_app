@@ -73,6 +73,7 @@ const headingsHtml = ({ headings = [] }: Section) =>
 export function writePages(
 	{ body }: Document,
 	paper: Paper,
+	heading: string,
 	sections: Section[],
 	colours: Colours
 ): void {
@@ -89,9 +90,10 @@ export function writePages(
 	};
 
 	const pages: string[] = [];
-	let page = '';
-	const turn = () => {
-		pages.push(page);
+	const first = `<h1 class="name">${escapeHtml(heading)}</h1>`;
+	let page = first;
+	const turn = (long = false) => {
+		pages.push(long ? `<div class="long-text">${page}</div>` : page);
 		page = '';
 	};
 	for (const section of sections) {
@@ -106,17 +108,18 @@ export function writePages(
 			else
 				do count -= 1;
 				while (count && !fits(upTo(count)));
-			if (!count && page) {
+			if (!count && page && page !== first) {
 				turn();
 				continue;
 			}
-			// A text longer than a page goes on in the next one.
+			// A text longer than the page goes on in the next one.
+			const long = !count;
 			count ||= 1;
 			page = upTo(count);
 			at += count;
-			if (at < length) {
+			if (at < length || long) {
 				usual = count;
-				turn();
+				turn(long);
 			}
 		}
 	}
@@ -143,7 +146,7 @@ export function documentHtml(
 	// The print window of a browser may be set to no margins, so a PDF has them inside its pages.
 	const pages =
 		paper === 'Word'
-			? `@page Section1{${size};margin:${margin}}.Section1{page:Section1}.next{margin:0;font-size:1pt;line-height:1pt}`
+			? `@page{${size};margin:${margin}}@page Section1{${size};margin:${margin}}.Section1{page:Section1}.next{margin:0;font-size:1pt;line-height:1pt}`
 			: `@page{${size};margin:0}.page{padding:${margin};-webkit-box-decoration-break:clone;box-decoration-break:clone}.page+.page{break-before:page}`;
 	const css = `
 		${fonts.join('')}
@@ -152,11 +155,13 @@ export function documentHtml(
 		table{width:100%;border-collapse:collapse;table-layout:fixed}
 		td,th{border:1px solid #000;padding:3px 5px;text-align:center;vertical-align:middle;overflow-wrap:break-word}
 		tr{break-inside:avoid}
+		.long-text tr{break-inside:auto}
 		.results{print-color-adjust:exact}
 		.results .long{text-align:right}
 		.results .title{color:#fff;font-size:15pt}
 		h1,h2{text-align:center;margin:10px 0}
 		h1{font-size:22pt}
+		h1.name{font-size:24pt;line-height:1.3;margin:0 0 8px}
 		h2{font-size:17pt}
 		.muslim{color:#${colours.muslim}}
 		.bukhari{color:#${colours.bukhari}}
