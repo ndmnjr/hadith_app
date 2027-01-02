@@ -12,7 +12,7 @@
 	const VIEWS: [View, string][] = [
 		['pages', 'صفحات رقمية'],
 		['print', 'صفحات مطبوعة'],
-		['books', 'كتب']
+		['books', 'عرض متصل']
 	];
 
 	let title: HTMLElement;
