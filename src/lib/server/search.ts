@@ -276,6 +276,7 @@ export async function search(
 
 /* ---------- Indexes ---------- */
 
+const isMain = (text: Text) => text.type === 'main' || text.type === 'h_main';
 const isPart = (text: Text) => text.type === 'part' || text.type === 'h_part';
 
 /** A part of a narration has the narrator of the text it is from, so it has a dash */
@@ -293,7 +294,7 @@ export async function hadithIndex(
 	const rows = indexTexts(await getLibrary(), filters, parts);
 	return {
 		total: rows.length,
-		parts: rows.filter(isPart).length,
+		main: rows.filter(isMain).length,
 		rows: pageOf(rows, page, size).map((text) => ({ ...opening(text), narrators: narratorsOf(text) }))
 	};
 }

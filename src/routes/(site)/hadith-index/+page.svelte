@@ -8,10 +8,10 @@
 
 	const note = $derived.by(() => {
 		if (!tool.results) return '';
-		const { total, parts } = tool.results;
+		const { total, main } = tool.results;
 		return [
-			total > parts && count(total - parts),
-			parts && count(parts, NARRATIONS)
+			main && count(main),
+			total > main && count(total - main, NARRATIONS)
 		]
 			.filter(Boolean)
 			.join(' و');
