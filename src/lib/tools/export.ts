@@ -130,13 +130,17 @@ function indexHtml(rows: ExportRow[]): string {
 const HEAD = ` bgcolor="#${COLOURS.head}"`;
 const LOOK: Record<string, string> = { head: HEAD, long: ' class="long"' };
 
+const KEEP = '<p style="margin:0;page-break-after:avoid">';
+
 function tableHtml({ title, columns, rows, group = rows.length }: Table): string {
 	const head = columns.map(({ name }) => `<th${HEAD}>${name}</th>`).join('');
-	const made = rows.map((cells) => {
+	const made = rows.map((cells, i) => {
+		// Word keeps a row on the page of the one after it only when its paragraphs say so.
+		const keep = group < rows.length && (i + 1) % group ? [KEEP, '</p>'] : ['', ''];
 		const shown = cells.filter(({ span }) => span);
 		const written = shown.map(
 			({ text, html, span, look }) =>
-				`<td${span > 1 ? ` rowspan="${span}"` : ''}${LOOK[look!] ?? ''}>${html ? boldTags(html) : escapeHtml(text)}</td>`
+				`<td${span > 1 ? ` rowspan="${span}"` : ''}${LOOK[look!] ?? ''}>${keep[0]}${html ? boldTags(html) : escapeHtml(text)}${keep[1]}</td>`
 		);
 		return `<tr>${written.join('')}</tr>`;
 	});

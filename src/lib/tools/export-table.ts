@@ -1,4 +1,4 @@
-import { ar, count, withoutMarks } from '../arabic.ts';
+import { ar, count } from '../arabic.ts';
 import type { ExportRow } from '../types.ts';
 import { KINDS } from './kinds.ts';
 
@@ -119,10 +119,6 @@ export function resultsTable(rows: ExportRow[], medium: Medium): Table {
 
 const FEW = ['ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة'];
 
-/** «كتاب الإيمان» under the head «الكتاب» is only «الإيمان». */
-const nameAfter = (word: string, name: string) =>
-	withoutMarks(name).replace(new RegExp(`^${word}\\s*:?\\s+(?=\\S)`), '');
-
 /** Narrators with the same number of hadiths: each has one cell beside the rows of his hadiths. */
 export function musnadTable(
 	rows: ExportRow[],
@@ -153,7 +149,7 @@ export function musnadTable(
 			{
 				name: 'الباب',
 				width: 34,
-				text: (row) => nameAfter('باب', row.chapter),
+				text: (row) => row.chapter,
 				key: (row, i) => joined(book(row, i), row.chapter)
 			},
 			{
@@ -162,7 +158,7 @@ export function musnadTable(
 				text: (row) => row.text,
 				html: (row) => row.html
 			},
-			{ name: 'الكتاب', width: 18, text: (row) => nameAfter('كتاب', row.book), key: book },
+			{ name: 'الكتاب', width: 18, text: (row) => row.book, key: book },
 			{ name: 'المجلد', width: 22, text: (row) => row.volume, key: volume },
 			{ name: 'الصفحة', width: 9, text: (row) => (row.page ? ar(row.page) : '') }
 		],

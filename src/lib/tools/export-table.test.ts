@@ -37,6 +37,5 @@ test('each narrator of the musnad has one cell, even when two have the same name
 	assert.deepEqual(spans(table, 'الراوي'), [2, 0, 2, 0]);
 	assert.deepEqual(spans(table, 'الكتاب'), [1, 1, 2, 0]);
 	assert.deepEqual(table.rows.map(([number]) => number.text), ['١', '', '٢', '']);
-	assert.equal(table.rows[0][4].text, 'الإيمان');
 	assert.equal(musnadTable(rows, 4, true, 'paper').title, 'الرواة الذين ليس لهم إلا أربعة أحاديث في النطاق المحدد');
 });
