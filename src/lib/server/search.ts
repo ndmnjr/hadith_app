@@ -377,7 +377,7 @@ export async function musnad(
 	};
 }
 
-/* ---------- Export: every result, with its whole text, or its opening words in the index ---------- */
+/* ---------- Export: every result, with its whole text, or its opening words in the index and the musnad ---------- */
 
 export type ExportRequest =
 	| { kind: 'search'; query: string }
@@ -400,6 +400,7 @@ export async function exportRows(request: ExportRequest, filters: Filters): Prom
 		chapter: chapterOf(text),
 		page: text.from
 	});
+	const openingOf = (text: Text) => `${text.opening.replace(/\.$/, '')}…`;
 	switch (request.kind) {
 		case 'search':
 			return find(library, request.query, filters).texts.map((text) =>
@@ -409,7 +410,7 @@ export async function exportRows(request: ExportRequest, filters: Filters): Prom
 			return indexTexts(library, filters, request.parts).map((text) => ({
 				...row(text, narratorsOf(text)),
 				type: text.type,
-				text: `${text.opening.replace(/\.$/, '')}…`,
+				text: openingOf(text),
 				html: `${styledOpening(text, true)}…`
 			}));
 		case 'narrators':
@@ -420,7 +421,8 @@ export async function exportRows(request: ExportRequest, filters: Filters): Prom
 			});
 		case 'musnad':
 			return (musnadGroups(library, filters).get(request.hadiths) ?? []).flatMap(
-				({ narrator, texts }) => texts.map((text) => row(text, narrator.name))
+				({ narrator, texts }) =>
+					texts.map((text) => ({ ...row(text, narrator.name), text: openingOf(text) }))
 			);
 	}
 }
