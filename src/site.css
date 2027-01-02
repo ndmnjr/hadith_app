@@ -210,7 +210,7 @@
 	display: none !important;
 }
 html {
-	scroll-padding: calc(var(--bar, 60px) + 20px) 0 180px;
+	scroll-padding: calc(var(--bar, 60px) + 80px) 0 180px;
 }
 body {
 	margin: 0;
@@ -837,12 +837,6 @@ body[data-route="intro"] #study {
 	display: none !important;
 }
 
-.view {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	margin-bottom: 12px;
-}
 .view > div,
 .seg,
 .o div {
@@ -866,11 +860,6 @@ body[data-route="intro"] #study {
 }
 aside .seg {
 	background: var(--bg);
-}
-.view > span {
-	margin-inline-start: auto;
-	color: var(--muted);
-	white-space: nowrap;
 }
 
 #book {
@@ -1049,10 +1038,6 @@ span.ear {
 }
 :is(.hn, .hx) .bukhari {
 	color: inherit;
-}
-.view .sw {
-	border: 0;
-	gap: 12px;
 }
 .sep .op {
 	display: none;
@@ -1914,19 +1899,6 @@ dd {
 	.intro {
 		padding: 12px 18px 24px;
 	}
-	.view {
-		margin-bottom: 4px;
-	}
-	.view > div:first-child {
-		flex: 1;
-	}
-	.view button {
-		flex: 1;
-		padding: 0 8px;
-	}
-	.view > #pageTop {
-		display: none;
-	}
 	.in1 {
 		padding-inline: 18px;
 	}
@@ -2055,12 +2027,6 @@ dd {
 		display: none;
 	}
 }
-@media (max-width: 360px) {
-	.view button {
-		font-size: 14px;
-		padding: 0 4px;
-	}
-}
 
 /* حدود الصفحة في الشكل الكلاسيكي */
 [data-look="classic"] .leafy {
@@ -2150,19 +2116,6 @@ i.no,
 }
 #chv .leafy {
 	font-family: "Kitab Phrases", var(--face), Kitab, "Noto Naskh Arabic", serif;
-}
-#chv .view {
-	font-family: var(--ui);
-	justify-content: space-between;
-	color: var(--muted);
-}
-#chv .view span {
-	margin: 0;
-}
-#chv .view .sw {
-	border: 0;
-	gap: 12px;
-	background: none;
 }
 #chv .text {
 	white-space: normal;
@@ -2792,9 +2745,6 @@ body:not([data-route="read"]) :is(#follow, #cancel, #msg) {
 	#shown ul {
 		flex: none;
 	}
-	.view button {
-		font-size: 15px;
-	}
 	.go2,
 	.go2 > * {
 		flex: 1;
@@ -3313,16 +3263,6 @@ body.snd:not([data-route="read"]) .mini {
 }
 
 @media (max-width: 760px) {
-	.view {
-		flex-wrap: wrap;
-	}
-	.view > div:first-child {
-		flex: 1 1 100%;
-	}
-	.view button {
-		padding: 0 4px;
-		font-size: 15px;
-	}
 	#crumb {
 		font-size: 15px;
 	}
@@ -3417,33 +3357,6 @@ body.snd:not([data-route="read"]) .mini {
 }
 
 /* ---- النسخة الثالثة ---- */
-.view .md {
-	margin-inline-start: auto;
-	background: none;
-	padding: 0;
-	gap: 6px;
-}
-.view .md button {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 7px;
-	padding: 0 13px;
-	border: 1px solid var(--line);
-	color: var(--brand);
-}
-.view .md button[aria-pressed="true"] {
-	color: var(--on);
-}
-.view .md .mm {
-	display: none;
-}
-.md ~ #pageTop {
-	margin-inline-start: 0;
-}
-#chv .view {
-	flex-wrap: wrap;
-}
 .ib {
 	display: inline-grid;
 	place-items: center;
@@ -3758,21 +3671,6 @@ body[data-route="home"] .acts [data-open="marks"] {
 	.sr .pl {
 		grid-column: 1;
 	}
-	.view .md {
-		flex: 1 1 auto;
-		margin: 0;
-	}
-	#chv .view .md {
-		flex: 1 1 100%;
-		order: 3;
-	}
-	.view .md button {
-		flex: 1;
-		padding: 0 6px;
-	}
-	.view .md .mm {
-		display: flex;
-	}
 	.hifz #dock .mid,
 	.hifz #dock .ctl {
 		display: none !important;
@@ -4033,11 +3931,6 @@ body[data-route="home"] .acts [data-open="marks"] {
 	#main:has(#print:not([hidden])) {
 		max-width: 1000px;
 		padding-inline: 0;
-	}
-	#main:has(#print:not([hidden])) .view {
-		max-width: calc(var(--w) + 124px);
-		margin-inline: auto;
-		padding-inline: 20px;
 	}
 }
 @media (max-width: 760px) {
@@ -4406,34 +4299,172 @@ body[data-route="home"] .acts [data-open="marks"] {
 		height: 40px;
 	}
 }
-/* أزرار العرض لا تنضغط: تنزل أزرار الحفظ والتركيز لسطر ثانٍ إذا ضاق المكان */
+/* صف القراءة: ثابت تحت الشريط العلوي، ويختفي ويعود معه. يقصر كلامه وأزراره حسب عرضه */
 .view {
-	flex-wrap: wrap;
+	container-type: inline-size;
+	position: sticky;
+	top: var(--bar, 60px);
+	z-index: 15;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin: 0 -62px 8px;
+	padding: 8px 62px;
+	background: var(--bg);
+	font-family: var(--ui);
+}
+#main,
+#chv {
+	padding-top: 2px;
+}
+#bar,
+.view,
+aside {
+	transition:
+		transform 0.22s,
+		top 0.22s,
+		height 0.22s,
+		visibility 0.22s;
+}
+.away:not(:has(:is(#bar, .view) :focus-visible)) #bar {
+	transform: translateY(-100%);
+}
+.away:not(:has(:is(#bar, .view) :focus-visible)) .view {
+	transform: translateY(calc(-100% - var(--bar, 60px)));
 }
 @media (min-width: 761px) {
-	.view > div {
-		flex: none;
+	#main:has(#print:not([hidden])) .view {
+		margin-inline: 0;
+		padding-inline: max(20px, calc((100% - var(--w)) / 2));
 	}
 }
-@media (max-width: 340px) {
+.view button {
+	padding: 0 14px;
+}
+.view > span {
+	color: var(--muted);
+}
+.view .md {
+	background: none;
+	padding: 0;
+	gap: 6px;
+}
+.view .md > button,
+.nt > button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	padding: 0 12px;
+	border: 1px solid var(--line);
+	color: var(--brand);
+}
+.view .md > button[aria-pressed="true"] {
+	color: var(--on);
+}
+.nt > button:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+.nt > button[aria-expanded="true"] {
+	background: var(--soft);
+}
+.nt {
+	position: relative;
+}
+.nt-menu {
+	position: absolute;
+	top: calc(100% + 8px);
+	inset-inline-start: 0;
+	width: 320px;
+	padding: 12px 14px 14px;
+	background: var(--bg);
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	box-shadow: 0 12px 32px #0003;
+}
+.nt-menu .o:last-child {
+	margin: 0;
+}
+.nt-menu .o button {
+	flex: 1;
+	padding: 0 6px;
+	min-height: 44px;
+}
+@container (max-width: 639.9px) {
+	.view button > span {
+		display: none;
+	}
+}
+@container (max-width: 479.9px) {
+	.view > div:first-child {
+		flex: 1;
+	}
+	.view > div:first-child button {
+		flex: 1 1 auto;
+		padding: 0 3px;
+		font-size: 14.5px;
+	}
+	.view .md {
+		gap: 2px;
+	}
+	.view .md > button,
+	.nt > button {
+		width: 46px;
+		min-height: 48px;
+		flex-direction: column;
+		gap: 1px;
+		padding: 0;
+		border: 0;
+		font-size: 12px;
+		line-height: 1.3;
+	}
+	.nt > button svg + svg,
+	.nt > button svg:last-child {
+		display: none;
+	}
+	.nt {
+		position: static;
+	}
+	.nt-menu {
+		top: 100%;
+		inset-inline: auto 16px;
+		width: min(320px, calc(100vw - 32px));
+	}
+}
+@container (max-width: 325px) {
+	.view > div:first-child {
+		padding: 3px;
+	}
 	.view > div:first-child button {
 		font-size: 13px;
-		padding: 0 2px;
+	}
+	.view .md > button,
+	.nt > button {
+		width: 42px;
 	}
 }
-@media (min-width: 1100px) and (max-width: 1360px) {
-	.view > div:first-child button {
-		padding: 0 8px;
+@media (max-width: 760px) {
+	.view {
+		margin-inline: -25px;
+		padding-inline: 25px;
 	}
 }
-@media (min-width: 1100px) and (max-width: 1290px) {
-	.view .md {
-		margin-inline-start: 0;
-	}
-	.view > #pageTop {
-		margin-inline-start: auto;
+@media (min-width: 1100px) {
+	.away:not(:has(:is(#bar, .view) :focus-visible)) aside {
+		top: 0;
+		height: calc(100dvh - 78px);
 	}
 }
+@media (prefers-reduced-motion: reduce) {
+	#bar,
+	.view,
+	aside {
+		transition: none;
+	}
+}
+
 @media (max-width: 900px) {
 	.flt .fb > details:first-child {
 		border-top: 0;

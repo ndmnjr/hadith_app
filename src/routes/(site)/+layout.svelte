@@ -60,6 +60,7 @@
 			fopen: ui.filters,
 			fullon: covered,
 			zen: ui.focus,
+			away: ui.away && ui.reading,
 			hifz: hifz.on,
 			snd: player.open,
 			rep: !!player.repeat,
@@ -184,7 +185,7 @@
 		}
 	}
 	function onpointerdown(event: PointerEvent) {
-		if (ui.popup && !(event.target as Element).closest('.pop, [data-open], #dock')) ui.popup = null;
+		if (ui.popup && !(event.target as Element).closest('.pop, .nt-menu, [data-open], #dock')) ui.popup = null;
 	}
 
 	/** Phrases that are one character in the site's font are copied in full. */
