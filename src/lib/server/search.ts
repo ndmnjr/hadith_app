@@ -377,7 +377,7 @@ export async function musnad(
 	};
 }
 
-/* ---------- Export: every result, with its whole text, or its opening words in the index ---------- */
+/* ---------- Export: every result, with its whole text, or its opening words in the index and the musnad ---------- */
 
 export type ExportRequest =
 	| { kind: 'search'; query: string }
@@ -400,6 +400,10 @@ export async function exportRows(request: ExportRequest, filters: Filters): Prom
 		chapter: chapterOf(text),
 		page: text.from
 	});
+	const openingOf = (text: Text) => ({
+		text: `${text.opening.replace(/\.$/, '')}…`,
+		html: `${styledOpening(text, true)}…`
+	});
 	switch (request.kind) {
 		case 'search':
 			return find(library, request.query, filters).texts.map((text) =>
@@ -409,8 +413,7 @@ export async function exportRows(request: ExportRequest, filters: Filters): Prom
 			return indexTexts(library, filters, request.parts).map((text) => ({
 				...row(text, narratorsOf(text)),
 				type: text.type,
-				text: `${text.opening.replace(/\.$/, '')}…`,
-				html: `${styledOpening(text, true)}…`
+				...openingOf(text)
 			}));
 		case 'narrators':
 			return request.ids.flatMap((id) => {
@@ -420,7 +423,8 @@ export async function exportRows(request: ExportRequest, filters: Filters): Prom
 			});
 		case 'musnad':
 			return (musnadGroups(library, filters).get(request.hadiths) ?? []).flatMap(
-				({ narrator, texts }) => texts.map((text) => row(text, narrator.name))
+				({ narrator, texts }) =>
+					texts.map((text) => ({ ...row(text, narrator.name), ...openingOf(text) }))
 			);
 	}
 }

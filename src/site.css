@@ -4373,6 +4373,10 @@ aside {
 .nt {
 	position: relative;
 }
+.view > .md,
+.md > * {
+	flex: none;
+}
 .nt-menu {
 	position: absolute;
 	top: calc(100% + 8px);
@@ -4392,12 +4396,17 @@ aside {
 	padding: 0 6px;
 	min-height: 44px;
 }
-@container (max-width: 639.9px) {
+@container (max-width: 679.9px) {
 	.view button > span {
 		display: none;
 	}
+	.view .md > button,
+	.nt > button {
+		gap: 6px;
+		padding: 0 9px;
+	}
 }
-@container (max-width: 479.9px) {
+@container (max-width: 509.9px) {
 	.view > div:first-child {
 		flex: 1;
 	}
@@ -4570,4 +4579,43 @@ body[data-route="intro"] #ibar {
 	body[data-route="intro"] #bar .acts > [data-open="index"] {
 		display: none !important;
 	}
+}
+/* خانة عدد الأحاديث في مسند الرواة */
+.hmany {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 12px 0 14px;
+}
+.hmany > :is(input, button) {
+	height: 44px;
+	border-radius: 9px;
+	font-weight: 500;
+}
+.hmany input {
+	width: 88px;
+	padding: 0 8px;
+	border: 2px solid var(--brand);
+	background: var(--bg);
+	color: var(--brand);
+	text-align: center;
+}
+.hmany > button {
+	padding: 0 20px;
+	background: var(--brand);
+	color: var(--on);
+}
+.hmany p {
+	margin: 0;
+}
+.hmany p:empty {
+	display: none;
+}
+.hmany p span {
+	white-space: nowrap;
+}
+.hmany p .lnk {
+	min-width: 44px;
+	min-height: 44px;
 }

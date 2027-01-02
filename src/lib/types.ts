@@ -200,8 +200,9 @@ export interface ExportRow {
 	narrator?: string;
 	no: number;
 	text: string;
-	/** Only in the index: what the text is, and its opening words in colour and bold */
+	/** Only in the index: what the text is */
 	type?: TextType;
+	/** Opening words in colour and bold, in the index and the musnad */
 	html?: string;
 	volume: string;
 	book: string;
