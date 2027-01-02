@@ -3871,7 +3871,7 @@ body[data-route="home"] .acts [data-open="marks"] {
 	font-size: 0.6em;
 	line-height: 1;
 }
-/* أول سطر من كل فقرة في عرض الكتب يبدأ بمسافة */
+/* أول سطر من كل فقرة في العرض المتصل يبدأ بمسافة */
 #chv .text,
 .bv #rest .text,
 .bv #list .text {
@@ -4419,6 +4419,11 @@ body[data-route="home"] .acts [data-open="marks"] {
 	.view > div:first-child button {
 		font-size: 13px;
 		padding: 0 2px;
+	}
+}
+@media (min-width: 1100px) and (max-width: 1360px) {
+	.view > div:first-child button {
+		padding: 0 8px;
 	}
 }
 @media (min-width: 1100px) and (max-width: 1290px) {

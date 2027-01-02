@@ -41,7 +41,7 @@
 	async function openInBook(book: number) {
 		await openPlace({ text: id, view: 'print' });
 		if (!contents.books.get(book)?.from) {
-			toast.show('لا توجد صفحات مطبوعة لهذا المجلد بعد، ففُتح في عرض الكتب.');
+			toast.show('لا توجد صفحات مطبوعة لهذا المجلد بعد، ففُتح في العرض المتصل.');
 		}
 	}
 
