@@ -22,12 +22,16 @@ test('cells that follow each other with the same content are one cell', () => {
 	assert.deepEqual(spans(table, 'الراوي'), [2, 0, 1]);
 	assert.deepEqual(spans(table, 'الكتاب'), [2, 0, 1]);
 	assert.deepEqual(spans(table, 'المجلد'), [3, 0, 0]);
+	assert.deepEqual(table.blocks, [3]);
 	assert.deepEqual(spans(table, 'النص'), [1, 1, 1]);
 });
 
 test('a long run is written again after some rows', () => {
 	const rows = Array.from({ length: 6 }, (_, i) => row('أ', i + 1));
-	assert.deepEqual(spans(resultsTable(rows, 'paper'), 'المجلد'), [4, 0, 0, 0, 2, 0]);
+	assert.deepEqual(spans(resultsTable(rows, 'paper'), 'المجلد'), [3, 0, 0, 3, 0, 0]);
+	const many = musnadTable([...rows, ...rows], 12, false, 'paper');
+	assert.deepEqual(many.blocks, [4, 4, 4]);
+	assert.deepEqual(spans(many, 'الراوي').filter(Boolean), [4, 4, 4]);
 });
 
 test('each narrator of the musnad has one cell, even when two have the same name', () => {

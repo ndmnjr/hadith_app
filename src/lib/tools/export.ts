@@ -2,7 +2,7 @@ import { getJson } from '../api.ts';
 import { ar, escapeHtml } from '../arabic.ts';
 import type { ExportRow } from '../types.ts';
 import { excelFile, type Colours } from './export-excel.ts';
-import { musnadTable, resultsTable, type Medium, type Table } from './export-table.ts';
+import { musnadTable, resultsTable, type Cell, type Medium, type Table } from './export-table.ts';
 
 export type FileType = 'Word' | 'Excel' | 'PDF';
 
@@ -132,23 +132,24 @@ const LOOK: Record<string, string> = { head: HEAD, long: ' class="long"' };
 
 const KEEP = '<p style="margin:0;page-break-after:avoid">';
 
-function tableHtml({ title, columns, rows, group = rows.length }: Table): string {
+function tableHtml({ title, columns, rows, blocks }: Table): string {
 	const head = columns.map(({ name }) => `<th${HEAD}>${name}</th>`).join('');
-	const made = rows.map((cells, i) => {
+	const rowHtml = (cells: Cell[], isLast: boolean) => {
 		// Word keeps a row on the page of the one after it only when its paragraphs say so.
-		const keep = group < rows.length && (i + 1) % group ? [KEEP, '</p>'] : ['', ''];
+		const keep = isLast ? ['', ''] : [KEEP, '</p>'];
 		const shown = cells.filter(({ span }) => span);
 		const written = shown.map(
 			({ text, html, span, look }) =>
 				`<td${span > 1 ? ` rowspan="${span}"` : ''}${LOOK[look!] ?? ''}>${keep[0]}${html ? boldTags(html) : escapeHtml(text)}${keep[1]}</td>`
 		);
 		return `<tr>${written.join('')}</tr>`;
+	};
+	let at = 0;
+	const body = blocks.map((size) => {
+		const block = rows.slice(at, (at += size));
+		return `<tbody>${block.map((cells, i) => rowHtml(cells, i === size - 1)).join('')}</tbody>`;
 	});
-	let body = '';
-	for (let at = 0; at < made.length; at += group) {
-		body += `<tbody>${made.slice(at, at + group).join('')}</tbody>`;
-	}
-	return `<table class="results${group < rows.length ? ' groups' : ''}" border="1"><thead><tr><th class="title" bgcolor="#${COLOURS.title}" colspan="${columns.length}">${title}</th></tr><tr>${head}</tr></thead>${body}</table>`;
+	return `<table class="results" border="1"><thead><tr><th class="title" bgcolor="#${COLOURS.title}" colspan="${columns.length}">${title}</th></tr><tr>${head}</tr></thead>${body.join('')}</table>`;
 }
 
 function toHtml(content: Content, fonts: string[] = []): string {
@@ -162,7 +163,7 @@ function toHtml(content: Content, fonts: string[] = []): string {
 		body{direction:rtl;font-family:'Kitab Phrases',Kitab,'Traditional Arabic','Times New Roman',serif;line-height:1.8}
 		table{width:100%;border-collapse:collapse}
 		td,th{border:1px solid #000;padding:4px 6px;text-align:center;vertical-align:middle;line-height:1.7}
-		tr,.groups tbody{break-inside:avoid}
+		tr,.results tbody{break-inside:avoid}
 		.results{print-color-adjust:exact}
 		.results .long{text-align:right}
 		.results .title{color:#fff;font-size:20px}

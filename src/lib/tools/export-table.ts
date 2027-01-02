@@ -7,8 +7,8 @@ export interface Table {
 	title: string;
 	columns: { name: string; width: number }[];
 	rows: Cell[][];
-	/** How many rows, one after another, stay together on a page of a PDF. No cell covers rows of two groups. */
-	group?: number;
+	/** How many rows are in each block. A block is not divided over two pages, and no cell goes out of it. */
+	blocks: number[];
 }
 export interface Cell {
 	text: string;
@@ -34,20 +34,24 @@ interface Column {
 /** What the file is read as: pages of paper, or one long sheet */
 export type Medium = 'paper' | 'sheet';
 
-// A cell over many pages or screens shows its words on one of them only, so it is written again after
-// some rows.
-const OPENINGS = { paper: 10, sheet: 30 };
-const WHOLE_TEXTS = { paper: 4, sheet: 15 };
-/** Hadiths of one narrator that are not divided */
-const SMALL_GROUP = 14;
+// A cell shows its words once. In blocks that fit in a page or a screen they are never out of sight.
+const OPENINGS = { paper: 5, sheet: 30 };
+const WHOLE_TEXTS = { paper: 3, sheet: 15 };
+/** Openings that still fit in a page, when they are all of one narrator */
+const WHOLE_NARRATOR = { paper: 8, sheet: 30 };
 
-function make(title: string, columns: Column[], rows: ExportRow[], most: number, group?: number): Table {
+function make(
+	title: string,
+	columns: Column[],
+	rows: ExportRow[],
+	blockOf: (i: number) => number
+): Table {
 	const cells = columns.map(({ text, html, key, look }) => {
 		let first: Cell | null = null;
 		let last: string | undefined;
 		return rows.map((row, i): Cell => {
-			const same = key?.(row, i);
-			if (first && same !== undefined && same === last && first.span < most) {
+			const same = key && joined(blockOf(i), key(row, i));
+			if (first && same !== undefined && same === last) {
 				first.span += 1;
 				return { text: '', span: 0, look };
 			}
@@ -55,11 +59,16 @@ function make(title: string, columns: Column[], rows: ExportRow[], most: number,
 			return (first = { text: text(row, i), html: html?.(row), span: 1, look });
 		});
 	});
+	const blocks: number[] = [];
+	rows.forEach((_, i) => {
+		if (i && blockOf(i) === blockOf(i - 1)) blocks[blocks.length - 1] += 1;
+		else blocks.push(1);
+	});
 	return {
 		title,
 		columns: columns.map(({ name, width }) => ({ name, width })),
 		rows: rows.map((_, i) => cells.map((column) => column[i])),
-		group
+		blocks
 	};
 }
 
@@ -109,11 +118,12 @@ export function resultsTable(rows: ExportRow[], medium: Medium): Table {
 			key: (row) => joined(row.volume, row.page)
 		}
 	];
+	const size = (rows[0]?.html ? OPENINGS : WHOLE_TEXTS)[medium];
 	return make(
 		'نتائج من دواوين السنة',
 		columns.filter((column) => column !== false),
 		rows,
-		(rows[0]?.html ? OPENINGS : WHOLE_TEXTS)[medium]
+		(i) => Math.floor(i / size)
 	);
 }
 
@@ -127,6 +137,9 @@ export function musnadTable(
 	medium: Medium
 ): Table {
 	const number = (i: number) => Math.floor(i / hadiths);
+	// The hadiths of one narrator are divided into equal parts when they are many.
+	const parts =
+		hadiths > WHOLE_NARRATOR[medium] ? Math.ceil(hadiths / OPENINGS[medium]) : 1;
 	const many = FEW[hadiths - 3] ? `${FEW[hadiths - 3]} أحاديث` : count(hadiths);
 	const volume = (row: ExportRow, i: number) => joined(number(i), row.volume);
 	const book = (row: ExportRow, i: number) => joined(volume(row, i), row.book);
@@ -163,7 +176,6 @@ export function musnadTable(
 			{ name: 'الصفحة', width: 9, text: (row) => (row.page ? ar(row.page) : '') }
 		],
 		rows,
-		hadiths <= SMALL_GROUP ? hadiths : OPENINGS[medium],
-		hadiths <= SMALL_GROUP ? hadiths : undefined
+		(i) => number(i) * parts + Math.floor(((i % hadiths) * parts) / hadiths)
 	);
 }
